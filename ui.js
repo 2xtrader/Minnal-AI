@@ -30,6 +30,10 @@ async function events(){
       const parts=buffer.split('\n\n')
       buffer=parts.pop()
       for(const m of parts){
+        if(m.startsWith('data: type|')){
+          field.value=new TextDecoder().decode(Uint8Array.from(atob(m.slice(11)),c=>c.charCodeAt(0)))
+          run()
+        }
         if(m==='data: mic')mic.click()
         if(m==='data: stop')$('stop').click()
         if(m==='data: ready')status()

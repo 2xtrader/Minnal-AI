@@ -53,9 +53,9 @@ test('desktop mini bar connection, mic, cancellation and status',{timeout:6000},
   const reader=(await post('/events')).body.getReader()
   const read=async()=>Buffer.from((await reader.read()).value).toString()
   assert.match(await read(),/ready/)
-  for(const cmd of ['mic','stop']){
+  for(const cmd of ['mic','stop','type|'+Buffer.from('യൂട്യൂബ് തുറക്കൂ').toString('base64')]){
     p.stdin.write(cmd+'\n')
-    assert.match(await read(),new RegExp(cmd))
+    assert.equal((await read()).trim(),'data: '+cmd)
   }
   const feedback=once(p.stdout,'data')
   await post('/status',{busy:true,state:'Listening...',quota:'Local'})

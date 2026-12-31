@@ -29,11 +29,6 @@ partial class Minnal : Form {
   bool escape, closing, busy;
   int ticks;
   protected override bool ShowWithoutActivation {get{return true;}}
-  void Style(Button b,string label,int x,int w,Action action){
-    b.Text=label;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;
-    b.BackColor=Color.FromArgb(47,54,62); b.ForeColor=Color.White;
-    b.SetBounds(x,8,w,40);b.Click+=delegate{action();};Controls.Add(b);
-  }
   void Send(string message){
     if(!closing&&!node.HasExited)try{node.StandardInput.WriteLine(message);}catch(IOException){}
   }
@@ -56,8 +51,7 @@ partial class Minnal : Form {
     if(parts[2]=="Stopped")pointer.Cancel();
     state.Text=parts[2];
     quota.Text=parts[3];
-    mic.Text=parts[2]=="Listening..."?"Finish":"Mic";
-    stop.Text=escape?"Stop  Esc":"Stop";
+    UpdateBar();
     if(parts[2]=="Review action" || parts[2]=="Answer ready")RestoreMain();
   }
   protected override void WndProc(ref Message m){
@@ -82,23 +76,14 @@ partial class Minnal : Form {
     Track();
     if(IsIconic(window)){
       var area=Screen.FromHandle(window).WorkingArea;
-      Location=new Point(area.Left+(area.Width-Width)/2,area.Top+12);
+      Location=new Point(area.Left+(area.Width-Width)/2,area.Top+16);
       if(!Visible)Show();
     }else if(Visible)Hide();
   }
   public Minnal(bool test=false){
     Text="Minnal controls";TopMost=true;FormBorderStyle=FormBorderStyle.None;
     ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;
-    ClientSize=new Size(464,56);BackColor=Color.FromArgb(22,28,34);
-    Font=new Font("Segoe UI",10);
-    Style(mic,"Mic",8,83,delegate{if(confirming)ConfirmControl();else if(actionId==null)Send("mic");});
-    mic.BackColor=Color.FromArgb(187,250,118);mic.ForeColor=Color.Black;
-    Style(stop,"Stop",308,82,delegate{Finish("cancel");Send("stop");});
-    Style(expand,"Open",397,59,RestoreMain);
-    state.SetBounds(99,6,205,23);quota.SetBounds(99,29,205,21);
-    state.ForeColor=Color.White;quota.ForeColor=Color.LightSteelBlue;
-    state.AutoEllipsis=quota.AutoEllipsis=true;state.Text="Minnal AI";quota.Text="Local";
-    Controls.Add(state);Controls.Add(quota);
+    BuildBar();
     IntPtr handle=Handle;
     node.StartInfo=new ProcessStartInfo("node.exe","server.js --desktop "+tag.Substring("Minnal AI ".Length)+(test?" --test-mode":"")){
       WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory,UseShellExecute=false,
@@ -120,7 +105,7 @@ partial class Minnal : Form {
   }
   [STAThread] static void Main(string[] args){
     SetProcessDPIAware();Application.EnableVisualStyles();
-    if(args.Length==1&&args[0]=="--test-bar"){
+    if(args.Length>=1&&args[0]=="--test-bar"){
       using(var fake=new Form()){
         var bar=new Minnal(true);
         bar.window=fake.Handle;
@@ -129,6 +114,16 @@ partial class Minnal : Form {
           if(step==0){ShowWindow(fake.Handle,5);ShowWindow(fake.Handle,6);}
           if(step==1){
             if(!bar.Visible)Environment.Exit(11);
+            bar.Status("ui|idle|Minnal AI|Codex 31% / 72% left");
+            if(args.Length==2){
+              using(var bmp=new Bitmap(240,70)){
+                bar.DrawToBitmap(bmp,bar.ClientRectangle);
+                bmp.Save(args[1],System.Drawing.Imaging.ImageFormat.Png);
+              }
+            }
+            bar.Status("ui|busy|Listening...|Local");
+            if(!bar.stop.Visible||!bar.mic.Visible)Environment.Exit(13);
+            bar.Status("ui|idle|Minnal AI|Local");
             bar.expand.PerformClick();
           }
           if(step==2){

@@ -58,7 +58,7 @@ if(desktop){
   lines.on('line',line=>{
     const [kind,id,code]=line.split('|')
     if(kind==='result'&&waiting?.id===id&&waiting)waiting.finish(code)
-    if(['stop','mic'].includes(line))for(const client of clients)client.write('data: '+line+'\n\n')
+    if(['stop','mic'].includes(line)||/^type[|][a-zA-Z0-9+/=]{1,5500}$/.test(line))for(const client of clients)client.write('data: '+line+'\n\n')
   })
   lines.on('close',()=>process.exit())
 }

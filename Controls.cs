@@ -22,7 +22,7 @@ partial class Minnal {
   void Finish(string code){
     if(actionId==null)return;
     Send("result|"+actionId+"|"+code);
-    actionId=null;element=null;confirming=false;mic.Text="Mic";
+    actionId=null;element=null;confirming=false;UpdateBar();
     pointer.Cancel();
   }
   static bool Valid(AutomationElement item,string name){
@@ -96,7 +96,7 @@ partial class Minnal {
       pointer.PointAt(h,new Point((int)(rect.X+rect.Width/2),(int)(rect.Y+rect.Height/2)));
       state.Text="Click "+name+"?";
       var title=new StringBuilder(128);GetWindowText(h,title,128);
-      quota.Text=title.ToString();mic.Text="Confirm";confirming=true;
+      quota.Text=title.ToString();confirming=true;UpdateBar();
     }catch{if(actionId==id)Finish("missing");}
   }
   async void ConfirmControl(){
@@ -104,7 +104,7 @@ partial class Minnal {
     string id=actionId,name=label;
     IntPtr h=targetWindow;
     var item=element;
-    confirming=false;mic.Text="...";pointer.Cancel();
+    confirming=false;UpdateBar();pointer.Cancel();
     SetForegroundWindow(h);
     try{
       bool ok=await Task.Run(()=>{
