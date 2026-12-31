@@ -5,11 +5,12 @@ import {join} from 'node:path'
 import {mkdir} from 'node:fs/promises'
 import {names,validate} from './commands.js'
 const exec = promisify(execFile)
-const instruction = 'Interpret spoken Malayalam, Manglish or English. No tools. Return ONE JSON object only. For clear open commands use {"target":"name"} from '+names.join(', ')+'. Search only via {"target":"google" or "youtube","query":"terms"}. Otherwise answer briefly in the same language with {"answer":"text"}. Never claim an action happened. Ask for clarification for ambiguous tasks. Input: '
+const instruction = 'Interpret conversational Kerala Malayalam, Manglish and Indian English. The transcript and alternatives describe ONE utterance. Resolve speech errors, filler words, local slang and English app names written in Malayalam. A destination alone, or phrases like നീ യൂറ്റ്യൂബിൽ ഒന്ന് കയറ്, യൂട്യൂബ് ഓപ്പൺ, ഒന്ന് എടുത്തേ or thurannu thaa with an app name are requests to open it. For a single clear launch return a target instead of asking whether to open. Never act on a negation, an unrelated question or conflicting destinations. Preserve search terms. No tools. Return ONE JSON object only. For clear open commands use {"target":"name"} from '+names.join(', ')+'. For an explicit request to open a different known website by name, return {"website":"official.domain"} only when certain of the official public hostname. Never guess or include paths. Search only via {"target":"google" or "youtube","query":"terms"}. Otherwise answer briefly in the same language with {"answer":"text"}. Never claim an action happened. Ask for clarification for ambiguous tasks. Input: '
 export function decode(text){
   let a
   try { a=JSON.parse(text.trim().replace(/^```(?:json)?|```$/gi,'')) } catch {return {answer:text}}
-  if(validate(a)) return {target:a.target,query:a.query}
+  if(typeof a?.website==='string')return {website:a.website}
+  if(validate(a)&&a.target!=='website') return {target:a.target,query:a.query}
   return {answer:typeof a?.answer==='string'?a.answer:'Try a shorter command.'}
 }
 export async function ask(provider,input,key,signal){

@@ -77,3 +77,44 @@ test('colloquial Malayalam Gmail requests skip the AI fallback',()=>{
   }
   assert.equal(parse('എന്റെ ജിമെയിൽ തുറക്കണ്ട'),null)
 })
+
+test('spoken YouTube navigation and ambiguous transcript',()=>{
+  for(const command of ['നീ യൂട്യൂബിൽ കയറ്','യൂട്യൂബിലേക്ക് പോകൂ','യൂട്യൂബിൽ കയറൂ','go to youtube','youtubeil keru'])
+    assert.deepEqual(parse(command),{target:'youtube'})
+  assert.deepEqual(parse('നീ യൂട്യൂബിൽ കയറിയത്'),{suggest:'youtube'})
+  for(const command of ['യൂട്യൂബിൽ കയറരുത്','യൂട്യൂബിൽ എന്താണ് കണ്ടത്','യൂട്യൂബ് തുറക്കണ്ട'])assert.equal(parse(command),null)
+})
+
+import {choose} from './speech.js'
+test('Malayalam and English app pronunciations',()=>{
+  for(const phrase of ['യൂറ്റ്യൂബ്','യൂട്യൂബ്','യുട്യൂബ്','യൂ ട്യൂബ്','യൂട്യൂബ് ഓപ്പൺ','യൂറ്റ്യൂബ് ഒന്ന് ഓപ്പൺ ചെയ്തു താ','നീ യൂറ്റ്യൂബിൽ കയറ്','എടാ എനിക്ക് യൂട്യൂബ് ഒന്ന് എടുത്തുതാ','യൂട്യൂബിലേക്ക് ഒന്ന് പോ','eda youtube open cheythu thaa','YouTube ഒന്ന് തുറന്നുതരുമോ','You tube','utube','youtube open','ഓപ്പൺ യൂട്യൂബ്','എടാ നീ യൂട്യൂബ് ഓപ്പൺ ചെയ്യാമോ','നീ യൂട്യൂബിൽ ഒന്ന് കേറാമോ'])
+    assert.equal(choose(phrase)?.target,'youtube',phrase)
+  for(const phrase of ['ജിമെയിൽ തുറക്ക്','ജി മെയിൽ ഒന്ന് ഓപ്പൺ ചെയ്തു താ','എന്റെ ജിമെയിൽ തുറന്നിടാം'])assert.equal(choose(phrase)?.target,'gmail',phrase)
+})
+test('alternatives avoid silent mistakes',()=>{
+  assert.deepEqual(choose('യൂടൂപ്പ്',['യൂട്യൂബ്','youtube']),{suggest:'youtube'})
+  assert.equal(choose('അത്',['youtube','gmail']),null)
+  for(const p of ['യൂട്യൂബ് വേണ്ട','do not open youtube','യൂട്യൂബ് തുറക്കരുത്','യൂട്യൂബ് ഓപ്പൺ ചെയ്യണ്ട'])assert.equal(choose(p,['youtube']),null,p)
+  assert.equal(choose('യൂട്യൂബ് എന്താണ്'),null)
+})
+
+test('Instagram and other web shortcuts',()=>{
+  for(const s of ['Open Instagram','insta','ഇൻസ്റ്റാഗ്രാം തുറക്ക്','ഇൻസ്റ്റാഗ്രാമിൽ കയറ്','എടാ ഇൻസ്റ്റ ഓപ്പൺ ചെയ്യൂ','ഇൻസ്റ്റാഗ്രാം','instagram open cheyyu'])
+    assert.equal(url(choose(s)),'https://www.instagram.com/',s)
+  assert.equal(url(choose('open Google Drive')),'https://drive.google.com/')
+  assert.equal(url(choose('WhatsApp web')),'https://web.whatsapp.com/')
+  assert.equal(choose('open instagram and facebook'),null)
+  assert.equal(choose('Instagram തുറക്കണ്ട'),null)
+})
+
+import {resolveLaunch} from './speech.js'
+test('new site navigation uses only an explicit domain or matching brand',()=>{
+  assert.equal(url(choose('open docs.python.org')),'https://docs.python.org/')
+  assert.equal(url(resolveLaunch('please open Wikipedia',{website:'www.wikipedia.org'})),'https://www.wikipedia.org/')
+  for(const host of ['localhost','127.0.0.1','wikipedia.org.evil.com','other.com','wikipedia.org/login','wikipedia.org@evil.com','wikipedia.internal']){
+    assert.equal(resolveLaunch('open wikipedia',{website:host}),null)
+  }
+  assert.equal(resolveLaunch('do not open wikipedia',{website:'wikipedia.org'}),null)
+  assert.equal(resolveLaunch('What is wikipedia?',{website:'wikipedia.org'}),null)
+  assert.equal(resolveLaunch('open youtube',{target:'gmail'}),null)
+})

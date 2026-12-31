@@ -46,3 +46,9 @@ Chrome speech recognition may process audio online even in local mode. Language 
 ## Development
 
 Run **Minnal.exe --self-test** after building to check native pointer drawing and easing. **Minnal.exe --test-control** checks a temporary test button. **Minnal.exe --test-bar** exercises minimize and restore against a temporary window. Run **node --test** for parser, provider decoding and loopback tests. **node server.js --test-mode** prints a preview URL and disables launches and provider calls. The timing displayed in the UI measures text matching only. Microphone accuracy and end-to-end latency require real device tests.
+
+### Auto speech mode
+
+Auto starts with Chrome Malayalam (India) recognition and interprets familiar English and Manglish phrases too. It requests up to five transcript alternatives. This is a Malayalam-first command selector, not simultaneous audio transcription in two languages. Select English for predominantly English dictation. A supported app name alone can open it. Secondary guesses require confirmation. When a destination prompt appears, use the mic again and say അതെ or വേണ്ട within 30 seconds. Unmatched requests may send the transcript and its alternatives to the chosen AI provider. Local-only mode keeps those out of the AI fallback.
+
+Say **Open Instagram**, **Insta**, **ഇൻസ്റ്റാഗ്രാം തുറക്ക്**, **WhatsApp web**, **Google Drive**, or **യൂറ്റ്യൂബ്**. For sites outside the shortcuts, say or type an explicit host such as **open docs.python.org**. An AI provider can suggest a new site for a clear open request. Automatic brand matching checks the spelling against the hostname, not site ownership. Use an exact domain for sensitive sites. A name that cannot be matched may need clarification.

@@ -1,3 +1,4 @@
+import {choose,resolveLaunch} from './speech.js'
 import {usage} from './quota.js'
 import {createInterface} from 'node:readline'
 import {createServer} from 'node:http'
@@ -5,7 +6,7 @@ import {randomBytes} from 'node:crypto'
 import {spawn} from 'node:child_process'
 import {join} from 'node:path'
 import {existsSync,readFileSync} from 'node:fs'
-import {parse,validate,url} from './commands.js'
+import {validate,url} from './commands.js'
 import {ask} from './providers.js'
 
 const chrome=[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA]
@@ -99,8 +100,11 @@ const server=createServer(async(req,res)=>{
     const {text,provider,key,confirmed}=body
     if(typeof text!=='string'||!text.trim()||text.length>1000) return send(400,{answer:'Use 1–1000 characters.'})
     const start=performance.now()
-    const a=confirmed||parse(text)
+    const alternatives=Array.isArray(body.alternatives)?body.alternatives.filter(x=>typeof x==='string'&&x.length<350).slice(0,4):[]
+    let a=confirmed||choose(text,alternatives)
     const ms=performance.now()-start
+    if(confirmed?.target==='website')return send(400,{answer:'Enter the domain directly.'})
+    if(!confirmed&&a?.suggest)return send(200,{target:a.suggest})
     if(!confirmed&&a?.click){
       if(dry)return send(200,{answer:'Preview · click '+a.click,ms})
       if(!desktop)return send(200,{answer:'Use the Windows mini bar for button commands.'})
@@ -110,14 +114,17 @@ const server=createServer(async(req,res)=>{
     if(a?.stop&&!confirmed) return send(200,{answer:'Stopped'})
     if(!a&&!confirmed){
       if(provider==='local'||dry) return send(200,{answer:'Try “open Gmail” or select an AI provider for other requests.'})
-      return send(200,await ask(provider,text,key,AbortSignal.any([ctrl.signal,AbortSignal.timeout(50000)])))
+      const proposal=await ask(provider,alternatives.length?{transcript:text,alternatives}:text,key,AbortSignal.any([ctrl.signal,AbortSignal.timeout(50000)]))
+      if(ctrl.signal.aborted)return
+      a=resolveLaunch(text,proposal)
+      if(!a)return send(200,proposal.website?{answer:'Say the exact address, for example open example.com.'}:proposal)
     }
     if(!validate(a)) return send(400,{answer:'Unsupported action.'})
     if(!dry){
       await run(a)
       if(desktop)console.log('follow|'+a.target)
     }
-    send(200,{answer:(dry?'Preview · ':'Launched · ')+a.target,ms})
+    send(200,{answer:(dry?'Preview · ':'Launched · ')+(a.host||a.target),ms})
   }catch(e){send(400,{answer:e.name==='Error'?e.message:'Request failed. Check your connection.'})}
 })
 server.listen(0,'127.0.0.1',async()=>{

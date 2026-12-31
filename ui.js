@@ -46,7 +46,7 @@ if(tag){
 }
 setInterval(()=>{if(!active&&!speech)refresh()},120000)
 function idle(){
-  $('state').textContent=$('lang').value==='ml-IN'?'പറയൂ':'Tap to speak'
+  $('state').textContent=$('lang').value!=='en-IN'?'പറയൂ':'Tap to speak'
   mic.classList.remove('on')
 }
 function stop(){
@@ -61,8 +61,15 @@ function stop(){
   idle()
   status()
 }
-async function run(confirmed){
+async function run(confirmed,alternatives=[]){
   const text=field.value.trim()
+  const reply=text.toLowerCase().replace(/[.!?]+$/,'').trim()
+  if(!confirmed&&pending&&Date.now()<pending.expires){
+    if(/^(yes|ok|okay|അതെ|ശരി|വേണം|തുറക്കൂ|തുറക്ക്|ആ|athe|sheri|venam)$/.test(reply))confirmed=pending.action
+    else if(/^(no|cancel|വേണ്ട|ഇല്ല|വേണ്ടാ|അല്ല|venda)$/.test(reply)){
+      stop();result.textContent='Cancelled';return
+    }
+  }
   stop()
   if(!text)return
   const current=active=new AbortController()
@@ -79,12 +86,15 @@ async function run(confirmed){
   try{
     const res=await fetch('/command',{method:'POST',signal:current.signal,
       headers:{'Content-Type':'application/json','X-Minnal':location.hash.slice(1)},
-      body:JSON.stringify({text,confirmed,provider:provider.value,key:provider.value==='gemini'?$('key').value:undefined})})
+      body:JSON.stringify({text,confirmed,alternatives,provider:provider.value,key:provider.value==='gemini'?$('key').value:undefined})})
     const data=await res.json()
     if(active!==current)return
+    if(!data.target&&/^(?:യൂട്യൂബ്|യൂ ട്യൂബ്|youtube) തുറക്കണോ[?]?$/i.test(data.answer?.trim()||''))data.target='youtube'
     if(data.target){
-      pending=data
-      result.textContent='Open '+data.target+(data.query?' · '+data.query:'')+'?'
+      pending={action:data,expires:Date.now()+30000}
+      const proposal=pending
+      setTimeout(()=>{if(pending===proposal){pending=null;approve.hidden=true;if(!speech){status();result.textContent='Confirmation expired'}}},30000)
+      result.textContent='Open '+data.target+(data.query?' · '+data.query:'')+'? · മൈക്കിൽ അതെ / വേണ്ട പറയൂ · Yes / No'
       approve.hidden=false
       status('Review action',true)
     }else {
@@ -96,11 +106,11 @@ async function run(confirmed){
   }catch{if(active===current){result.textContent='Connection lost. Restart Minnal.';status('Disconnected')}}
   finally{clearTimeout(progress);clearTimeout(deadline);if(active===current)active=null}
 }
-approve.onclick=()=>run(pending)
+approve.onclick=()=>{if(pending&&Date.now()<pending.expires)run(pending.action)}
 $('stop').onclick=()=>{stop();status('Stopped');result.textContent='Stopped. Launched apps stay open.'}
 document.onkeydown=e=>{if(e.key==='Escape')$('stop').click()}
 document.querySelector('form').onsubmit=e=>{e.preventDefault();run()}
-field.oninput=()=>{if(active||speech||pending)result.textContent='Cancelled';stop()}
+field.oninput=()=>{if(pending&&!speech){approve.hidden=true;return}if(active||speech)result.textContent='Cancelled';stop()}
 $('lang').onchange=stop
 provider.onchange=()=>{
   stop()
@@ -117,13 +127,16 @@ provider.onchange=()=>{
 document.querySelectorAll('footer button').forEach(b=>b.onclick=()=>{field.value=b.textContent;run()})
 mic.onclick=()=>{
   if(speech){speech.stop();return}
+  const proposal=pending
   stop()
+  pending=proposal
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
   if(!Recognition){result.textContent='Open in Google Chrome for voice.';return}
   const r=speech=new Recognition()
-  r.lang=$('lang').value
+  const smart=$('lang').value==='auto'
+  r.lang=smart?'ml-IN':$('lang').value
   r.interimResults=true
-  r.maxAlternatives=3
+  r.maxAlternatives=5
   r.onresult=e=>{
     if(speech!==r)return
     field.value=e.results[0][0].transcript
@@ -138,7 +151,7 @@ mic.onclick=()=>{
     if(e.results[0].isFinal){
       speech=null
       idle()
-      if($('auto').checked)run()
+      if($('auto').checked)run(undefined,smart?Array.from(e.results[0]).slice(1).map(x=>x.transcript.slice(0,340)):[])
       else {result.textContent='Check the transcript and press Run.';status('Answer ready')}
     }
   }
