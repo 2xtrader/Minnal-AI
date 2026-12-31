@@ -26,3 +26,5 @@ footer{flex-wrap:wrap;margin-top:15px;justify-content:center}
 footer button{background:transparent;padding:7px}
 #approve{margin-top:12px}
 input{accent-color:#bbfa76}
+
+#meter{color:#bbfa76;margin-top:12px;font:13px Segoe UI,sans-serif} #mini{font-size:13px}

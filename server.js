@@ -1,3 +1,5 @@
+import {usage} from './quota.js'
+import {createInterface} from 'node:readline'
 import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
 import {spawn} from 'node:child_process'
@@ -28,6 +30,37 @@ function run(a){
 const token=randomBytes(32).toString('hex')
 const files=new Map(['index.html','ui.js','style.css'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]))
 const dry=process.argv.includes('--test-mode')
+const desktop=process.argv.includes('--desktop')
+const tag=desktop?process.argv[process.argv.indexOf('--desktop')+1]:''
+const clients=new Set()
+let waiting
+const messages={done:'Activated',cancel:'Cancelled',focus:'Minimize Minnal and focus the target window first.',changed:'Window or control changed. Try again.',missing:'No unique visible button or link with that name.'}
+function clickControl(label,signal){
+  if(waiting)return Promise.resolve('Another action is pending.')
+  return new Promise(resolve=>{
+    const id=randomBytes(8).toString('hex')
+    const cancel=()=>{console.log('abort');finish('cancel')}
+    const timer=setTimeout(cancel,20000)
+    function finish(code){
+      clearTimeout(timer)
+      signal.removeEventListener('abort',cancel)
+      waiting=null
+      resolve((messages[code]||messages.cancel)+(code==='done'?' · '+label:''))
+    }
+    waiting={id,finish}
+    signal.addEventListener('abort',cancel,{once:true})
+    console.log('click|'+id+'|'+Buffer.from(label).toString('base64'))
+  })
+}
+if(desktop){
+  const lines=createInterface({input:process.stdin})
+  lines.on('line',line=>{
+    const [kind,id,code]=line.split('|')
+    if(kind==='result'&&waiting?.id===id&&waiting)waiting.finish(code)
+    if(['stop','mic'].includes(line))for(const client of clients)client.write('data: '+line+'\n\n')
+  })
+  lines.on('close',()=>process.exit())
+}
 let origin
 const server=createServer(async(req,res)=>{
   const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(obj))}
@@ -36,36 +69,61 @@ const server=createServer(async(req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer')
   if('http://'+req.headers.host!==origin) return send(403,{})
   if(req.method==='GET'){
-    const path=req.url==='/'?'/index.html':req.url
+    const path=req.url==='/'||req.url==='/?app='+tag?'/index.html':req.url
     if(!files.has(path)) return send(404,{})
     res.setHeader('Content-Type',({'/index.html':'text/html','/ui.js':'text/javascript','/style.css':'text/css'})[path]+'; charset=utf-8')
     return res.end(files.get(path))
   }
-  if(req.method!=='POST'||req.url!=='/command'||req.headers.origin!==origin||req.headers['x-minnal']!==token) return send(403,{})
+  if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-minnal']!==token) return send(403,{})
+  if(req.url==='/events'&&desktop){
+    res.writeHead(200,{'Content-Type':'text/event-stream'})
+    res.write('data: ready\n\n')
+    clients.add(res)
+    res.on('close',()=>clients.delete(res))
+    return
+  }
+  if(req.url==='/usage')return send(200,{quota:dry?'Codex · unknown':await usage()})
   const ctrl=new AbortController()
   res.on('close',()=>ctrl.abort())
   try{
     let data=''
     req.setEncoding('utf8')
     for await(const chunk of req){data+=chunk;if(data.length>5000)return send(413,{})}
-    const {text,provider,key,confirmed}=JSON.parse(data)
+    const body=JSON.parse(data)
+    if(req.url==='/status'&&desktop){
+      const clean=x=>String(x).replace(/[|\r\n]/g,' ').slice(0,70)
+      console.log(body.mini?'mini':['ui',body.busy?'busy':'idle',clean(body.state),clean(body.quota)].join('|'))
+      return send(200,{})
+    }
+    if(req.url!=='/command')return send(404,{})
+    const {text,provider,key,confirmed}=body
     if(typeof text!=='string'||!text.trim()||text.length>1000) return send(400,{answer:'Use 1–1000 characters.'})
     const start=performance.now()
     const a=confirmed||parse(text)
     const ms=performance.now()-start
+    if(!confirmed&&a?.click){
+      if(dry)return send(200,{answer:'Preview · click '+a.click,ms})
+      if(!desktop)return send(200,{answer:'Use the Windows mini bar for button commands.'})
+      const answer=await clickControl(a.click,ctrl.signal)
+      return send(200,{answer,ms})
+    }
     if(a?.stop&&!confirmed) return send(200,{answer:'Stopped'})
     if(!a&&!confirmed){
       if(provider==='local'||dry) return send(200,{answer:'Try “open Gmail” or select an AI provider for other requests.'})
       return send(200,await ask(provider,text,key,AbortSignal.any([ctrl.signal,AbortSignal.timeout(50000)])))
     }
     if(!validate(a)) return send(400,{answer:'Unsupported action.'})
-    if(!dry) await run(a)
+    if(!dry){
+      await run(a)
+      if(desktop)console.log('follow|'+a.target)
+    }
     send(200,{answer:(dry?'Preview · ':'Launched · ')+a.target,ms})
   }catch(e){send(400,{answer:e.name==='Error'?e.message:'Request failed. Check your connection.'})}
 })
 server.listen(0,'127.0.0.1',async()=>{
   origin='http://127.0.0.1:'+server.address().port
-  const link=origin+'/#'+token
+  const link=origin+(desktop?'/?app='+tag:'/' )+'#'+token
   console.log('Minnal AI · Ctrl+C to quit.\n'+link)
-  if(!dry&&chrome) await launch(chrome,['--app='+link,'--window-size=540,660']).catch(()=>console.log('Open the link above in Chrome.'))
+  if(desktop&&!dry&&!chrome)process.exit(1)
+  if(!dry&&chrome) await launch(chrome,['--app='+link,'--window-size=540,740']).catch(()=>console.log('Open the link above in Chrome.'))
 })

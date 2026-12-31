@@ -1,3 +1,4 @@
+import {codexPath} from './quota.js'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {join} from 'node:path'
@@ -30,14 +31,14 @@ export async function ask(provider,input,key,signal){
   await mkdir(cwd,{recursive:true})
   const env={...process.env,CODEX_HOME:join(home,'codex')}
   for(const k of ['OPENAI_API_KEY','CODEX_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY']) delete env[k]
-  const cli=join(import.meta.dirname,'node_modules/@openai/codex/bin/codex.js')
+  const cli=codexPath()
   const options={cwd,env,signal,windowsHide:true,timeout:45000}
   try{
-    const status=await exec(process.execPath,[cli,'login','status'],options)
+    const status=await exec(cli,['login','status'],options)
     if(!/using chatgpt/i.test(status.stdout+status.stderr)) throw Error()
   }catch{throw Error('Run Connect-ChatGPT.cmd and sign in with ChatGPT.')}
   try{
-    const result=await exec(process.execPath,[cli,'exec','--skip-git-repo-check','--ephemeral','--ignore-user-config','--disable','unified_exec','--sandbox','read-only','--disable','shell_tool','-c','model_reasoning_effort="low"',prompt],options)
+    const result=await exec(cli,['exec','--skip-git-repo-check','--ephemeral','--ignore-user-config','--disable','unified_exec','--sandbox','read-only','--disable','shell_tool','-c','model_reasoning_effort="low"',prompt],options)
     return decode(result.stdout)
-  }catch{throw Error('Codex unavailable. Check login, connectivity and plan limits.')}
+  }catch(e){if(/usage limit|quota exceeded|rate limit/i.test(e.stderr||''))throw Error('Codex limit reached.');throw Error('Codex unavailable. Check login, connectivity and plan limits.')}
 }

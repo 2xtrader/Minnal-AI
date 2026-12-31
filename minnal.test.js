@@ -33,3 +33,40 @@ test('loopback API and dry launch',async t=>{
   assert.equal((await send(origin,hash.slice(1),{text:'test',confirmed:{target:'cmd'}})).status,400)
   assert.equal((await (await send(origin,hash.slice(1),{text:'Gmail തുറക്കൂ'})).json()).answer,'Preview · gmail')
 })
+
+import {bucket} from './quota.js'
+test('spoken variants',()=>{
+  for(const phrase of ['മിന്നലേ എന്റെ Gmail ഒന്ന് തുറന്നുതാ','എടാ എനിക്ക് Gmail തുറന്നുതരാമോ','Minnal gmail thurannu thaa'])assert.equal(parse(phrase)?.target,'gmail')
+})
+test('quota only from provider',()=>{
+  assert.equal(bucket({}),'Codex · unknown')
+  assert.equal(bucket({ordinaryUsageAllowed:false}),'Codex · limit reached')
+  assert.equal(bucket({rateLimits:{primary:{usedPercent:70},secondary:{usedPercent:99}}}),'Codex · 30% / 1% left')
+})
+test('desktop mini bar connection, mic, cancellation and status',{timeout:6000},async t=>{
+  const p=spawn(process.execPath,['server.js','--desktop','sample','--test-mode'])
+  t.after(()=>p.kill())
+  const [line]=await once(p.stdout,'data')
+  const u=new URL(String(line).trim().split('\n').at(-1))
+  assert.equal((await fetch(u)).status,200)
+  const post=(path,body={})=>fetch(u.origin+path,{method:'POST',headers:{origin:u.origin,'x-minnal':u.hash.slice(1)},body:JSON.stringify(body)})
+  const reader=(await post('/events')).body.getReader()
+  const read=async()=>Buffer.from((await reader.read()).value).toString()
+  assert.match(await read(),/ready/)
+  for(const cmd of ['mic','stop']){
+    p.stdin.write(cmd+'\n')
+    assert.match(await read(),new RegExp(cmd))
+  }
+  const feedback=once(p.stdout,'data')
+  await post('/status',{busy:true,state:'Listening...',quota:'Local'})
+  assert.equal(String((await feedback)[0]).trim(),'ui|busy|Listening...|Local')
+  await reader.cancel()
+  p.stdin.end()
+  await once(p,'exit')
+})
+
+test('spoken button requests use exact local labels',()=>{
+  for(const phrase of ['click Save','press Save','Save ഒന്ന് ക്ലിക്ക് ചെയ്യൂ','Save button click cheyyu'])assert.deepEqual(parse(phrase),{click:'Save'})
+  assert.equal(parse('do not click Save'),null)
+  assert.equal(parse('click Save; run'),null)
+})

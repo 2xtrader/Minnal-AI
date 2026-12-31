@@ -5,9 +5,12 @@ A small Windows voice launcher for Malayalam, English and common Manglish comman
 ## Start on Windows 10 or 11
 
 1. Install [Node.js 22.12+](https://nodejs.org/) and Google Chrome.
-2. [Download the source](https://github.com/2xtrader/Minnal-AI/archive/refs/heads/main.zip), extract it and double-click **Start.cmd**. Local mode needs no npm install.
+2. [Download the source](https://github.com/2xtrader/Minnal-AI/archive/refs/heads/main.zip), extract it and double-click **Start.cmd**. This builds Minnal.exe locally using the Windows .NET Framework compiler. Keep the files together. Local mode needs no npm install.
 3. Choose മലയാളം or English, tap the waveform and allow microphone access. You can also type and press Enter. Uncheck **Run final voice command** to review transcripts.
-4. Esc cancels listening or discards a pending response while the window has focus. It cannot reverse a launch or guarantee cancellation of provider usage. Close the console to stop the server.
+4. Minimize the Chrome app window or press **Mini bar**. A small native Windows control bar stays above other windows at the top center. Press **Mic** to speak, **Stop** to cancel or **Open** to return. Allow microphone access in the main window first. Close the main window to quit.
+5. Esc is registered globally during active work when available. Stop discards pending responses and cannot reverse a launch or guarantee cancellation of provider usage. If the native build fails, the console fallback has no mini bar.
+
+Codex remaining percentages show primary and secondary windows when reported, refreshed every two minutes while idle. Unknown means unavailable. Gemini shows quota errors on request. No estimated balance is displayed.
 
 **മലയാളം** തിരഞ്ഞെടുക്കുക. മൈക്ക് അമർത്തി “എന്റെ ജിമെയിൽ ഒന്ന് തുറക്കാമോ” എന്നു പറയുക. ശബ്ദം ശരിയായി കിട്ടുന്നില്ലെങ്കിൽ ടൈപ്പ് ചെയ്ത് നോക്കാം.
 
@@ -19,7 +22,17 @@ A small Windows voice launcher for Malayalam, English and common Manglish comman
 | Calculator thurakku | Start Calculator |
 | Open downloads | Open Downloads |
 
-Also supports Chrome, Notepad, Google, YouTube, ChatGPT and Gemini. Opening a website simply navigates to it. Search terms go to the selected search site. Only one action per request. No arbitrary screen reading, clicking or typing yet.
+Also supports Chrome, Notepad, Google, YouTube, ChatGPT and Gemini. Opening a website simply navigates to it. Search terms go to the selected search site. Only one action per request. The Windows mini bar can also activate named accessible controls. General screen reasoning, arbitrary typing and multi-step tasks are still in development.
+
+## Activate a button or link
+
+Minimize Minnal with the destination window in front, then use the bar mic. Say **click Save** or **Save ഒന്ന് ക്ലിക്ക് ചെയ്യൂ**. Use the exact visible label (up to 24 characters). With one matching Windows UI Automation button or link, the pointer moves to it. Check the target window and action before pressing **Confirm**. Stop or wait 20 seconds to cancel. Focus changes and ambiguous matches cancel the request. Avoid sensitive or irreversible actions. Some apps do not expose accessible controls.
+
+In the main window, disable automatic execution to review recognition alternatives when Chrome supplies them. Speech recognition depends on Chrome, not a custom trained Malayalam model.
+
+## Independent pointer
+
+After a launch, a black arrow with a white outline and green Minnal label glides toward the matching foreground window. This click-through overlay never takes over the mouse. The animation lasts about 310 ms and runs independently from the launch. If the destination cannot be matched, the overlay stays hidden. A launch marker indicates the destination, not a click or proof that a page finished loading.
 
 ## Optional AI fallback
 
@@ -32,4 +45,4 @@ Chrome speech recognition may process audio online even in local mode. Language 
 
 ## Development
 
-Run **node --test** for parser, provider decoding and loopback tests. **node server.js --test-mode** prints a preview URL and disables launches and provider calls. The timing displayed in the UI measures text matching only. Microphone accuracy and end-to-end latency require real device tests.
+Run **Minnal.exe --self-test** after building to check native pointer drawing and easing. **Minnal.exe --test-control** checks a temporary test button. **Minnal.exe --test-bar** exercises minimize and restore against a temporary window. Run **node --test** for parser, provider decoding and loopback tests. **node server.js --test-mode** prints a preview URL and disables launches and provider calls. The timing displayed in the UI measures text matching only. Microphone accuracy and end-to-end latency require real device tests.
