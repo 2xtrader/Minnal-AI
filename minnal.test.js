@@ -70,3 +70,10 @@ test('spoken button requests use exact local labels',()=>{
   assert.equal(parse('do not click Save'),null)
   assert.equal(parse('click Save; run'),null)
 })
+
+test('colloquial Malayalam Gmail requests skip the AI fallback',()=>{
+  for(const text of ['എന്റെ ജിമെയിൽ തുറന്നിടാം','എന്റെ ജിമെയിൽ തുറന്നിടാമോ','Gmail തുറന്നു ഇടാം','എന്റെ ജിമെയിൽ തുറക്കാം']){
+    assert.equal(url(parse(text)),'https://mail.google.com/')
+  }
+  assert.equal(parse('എന്റെ ജിമെയിൽ തുറക്കണ്ട'),null)
+})

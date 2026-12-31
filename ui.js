@@ -66,6 +66,14 @@ async function run(confirmed){
   stop()
   if(!text)return
   const current=active=new AbortController()
+  const progress=setTimeout(()=>{
+    if(active===current)result.textContent='Waiting for a reply · Esc to cancel'
+  },1500)
+  const deadline=setTimeout(()=>{
+    if(active!==current)return
+    stop()
+    result.textContent='Request timed out. Try a shorter command or check your connection.'
+  },52000)
   result.textContent='Working…'
   status('Working...',true)
   try{
@@ -86,13 +94,13 @@ async function run(confirmed){
       if(provider.value==='codex'&&data.ms==null)refresh()
     }
   }catch{if(active===current){result.textContent='Connection lost. Restart Minnal.';status('Disconnected')}}
-  finally{if(active===current)active=null}
+  finally{clearTimeout(progress);clearTimeout(deadline);if(active===current)active=null}
 }
 approve.onclick=()=>run(pending)
 $('stop').onclick=()=>{stop();status('Stopped');result.textContent='Stopped. Launched apps stay open.'}
 document.onkeydown=e=>{if(e.key==='Escape')$('stop').click()}
 document.querySelector('form').onsubmit=e=>{e.preventDefault();run()}
-field.oninput=stop
+field.oninput=()=>{if(active||speech||pending)result.textContent='Cancelled';stop()}
 $('lang').onchange=stop
 provider.onchange=()=>{
   stop()

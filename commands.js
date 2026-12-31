@@ -27,8 +27,8 @@ export function parse(input) {
   const rest = s.replace(/^(എടാ|eda|ഹേയ്|hey)?[ ,]*(minnal|മിന്നൽ|മിന്നലേ)[ ,]+/,'').replace(aliases[target],' ').trim()
   if(!rest) return {target}
   const filler = /^(please|can|could|you|my|the|for|me|ഒന്ന്|ഒന്നു|മോനേ|എടാ|ഒന്നങ്ങ്|നീ|എനിക്ക്|എനിക്കൊന്ന്|വേഗം|ഇപ്പൊ|ഇപ്പോൾ|വേഗത്തിൽ|എന്നാ|എന്റെ|ആ|ഒന്ന്‌|onnu|enikku|enikk|thaa|tharu|tharamo|ente|eda|ചെയ്യൂ|ചെയ്യു|ചെയ്യാമോ|ചെയ്യ്|cheyyu|cheyy|ചെയ്തേ|ചെയ്യണം|ചെയ്തു|തരൂ|തരുമോ|താ|തരാമോ|തന്നേ|തന്ന്|തരണം|തരിക|ഒന്ന്)$/u
-  const verb = /^(open|launch|start|show|ഓപ്പൺ|ഓപ്പൻ|തുറക്ക്|ഒന്നെടുത്തേ|ഒന്നുതുറക്ക്|തുറന്നുതരാമോ|തുറന്നുതാ|തുറന്നുതരൂ|തുറക്കുവോ|തുറന്നിട്|തുറക്കൂ|തുറക്കുക|തുറക്കാമോ|തുറന്നേ|തുറന്നു|തുറന്ന്|തുറക്കണം|എടുക്ക്|എടുക്കൂ|എടുത്തേ|എടുക്കാമോ|thurannu|thurann|eduthu|eduth|thurakku|thurakk|thurakko|thurakkamo|edukk|edukku|eduthe)$/u
-  const words = rest.split(/[\s,]+/).filter(Boolean)
+  const verb = /^(open|launch|start|show|ഓപ്പൺ|ഓപ്പൻ|തുറക്ക്|ഒന്നെടുത്തേ|ഒന്നുതുറക്ക്|തുറന്നുതരാമോ|തുറന്നുതാ|തുറന്നുതരൂ|തുറക്കുവോ|തുറന്നിട്|തുറന്നിടാം|തുറന്നിടൂ|തുറന്നിടണം|തുറന്നിടാമോ|തുറന്നിട്ടേ|തുറന്നുതരാമോ|തുറക്കാം|തുറന്നേടാം|തുറന്നിടാൻ|തുറന്നിടുക|തുറന്നിടുമോ|തുറന്നുതരുമോ|തുറക്കൂ|തുറക്കുക|തുറക്കാമോ|തുറന്നേ|തുറന്നു|തുറന്ന്|തുറക്കണം|എടുക്ക്|എടുക്കൂ|എടുത്തേ|എടുക്കാമോ|thurannu|thurann|eduthu|eduth|thurakku|thurakk|thurakko|thurakkamo|edukk|edukku|eduthe)$/u
+  const words = rest.replace(/(?:തുറന്നു|തുറന്ന്) (ഇടാം|ഇടൂ|ഇടാമോ)/gu,'തുറന്നിട്').split(/[\s,]+/).filter(Boolean)
   return words.some(w=>verb.test(w)) && words.every(w=>verb.test(w)||filler.test(w)) ? {target} : null
 }
 export function validate(a) {

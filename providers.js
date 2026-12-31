@@ -38,7 +38,10 @@ export async function ask(provider,input,key,signal){
     if(!/using chatgpt/i.test(status.stdout+status.stderr)) throw Error()
   }catch{throw Error('Run Connect-ChatGPT.cmd and sign in with ChatGPT.')}
   try{
-    const result=await exec(cli,['exec','--skip-git-repo-check','--ephemeral','--ignore-user-config','--disable','unified_exec','--sandbox','read-only','--disable','shell_tool','-c','model_reasoning_effort="low"',prompt],options)
+    const request=exec(cli,['exec','--skip-git-repo-check','--ephemeral','--ignore-user-config','--disable','unified_exec','--sandbox','read-only','--disable','shell_tool','-c','model_reasoning_effort="low"','-'],options)
+    request.child.stdin.on('error',()=>{})
+    request.child.stdin.end(prompt, 'utf8')
+    const result=await request
     return decode(result.stdout)
   }catch(e){if(/usage limit|quota exceeded|rate limit/i.test(e.stderr||''))throw Error('Codex limit reached.');throw Error('Codex unavailable. Check login, connectivity and plan limits.')}
 }
