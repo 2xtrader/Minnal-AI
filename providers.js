@@ -1,0 +1,43 @@
+import {execFile} from 'node:child_process'
+import {promisify} from 'node:util'
+import {join} from 'node:path'
+import {mkdir} from 'node:fs/promises'
+import {names,validate} from './commands.js'
+const exec = promisify(execFile)
+const instruction = 'Interpret spoken Malayalam, Manglish or English. No tools. Return ONE JSON object only. For clear open commands use {"target":"name"} from '+names.join(', ')+'. Search only via {"target":"google" or "youtube","query":"terms"}. Otherwise answer briefly in the same language with {"answer":"text"}. Never claim an action happened. Ask for clarification for ambiguous tasks. Input: '
+export function decode(text){
+  let a
+  try { a=JSON.parse(text.trim().replace(/^```(?:json)?|```$/gi,'')) } catch {return {answer:text}}
+  if(validate(a)) return {target:a.target,query:a.query}
+  return {answer:typeof a?.answer==='string'?a.answer:'Try a shorter command.'}
+}
+export async function ask(provider,input,key,signal){
+  const prompt=instruction+JSON.stringify(input)
+  if(provider==='gemini'){
+    if(!key) throw Error('Enter your Gemini API key in Settings.')
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',{
+      method:'POST',signal,headers:{'content-type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})
+    })
+    if(!r.ok) throw Error(r.status===429?'Gemini limit reached.':'Gemini request failed ('+r.status+'). Check key and model access.')
+    const part=(await r.json()).candidates?.[0]?.content?.parts?.find(p=>p.text&&!p.thought)
+    if(!part) throw Error('No Gemini answer.')
+    return decode(part.text)
+  }
+  if(provider!=='codex') throw Error('Choose a provider first.')
+  const home=join(process.env.LOCALAPPDATA,'MinnalAI')
+  const cwd=join(home,'empty')
+  await mkdir(cwd,{recursive:true})
+  const env={...process.env,CODEX_HOME:join(home,'codex')}
+  for(const k of ['OPENAI_API_KEY','CODEX_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY']) delete env[k]
+  const cli=join(import.meta.dirname,'node_modules/@openai/codex/bin/codex.js')
+  const options={cwd,env,signal,windowsHide:true,timeout:45000}
+  try{
+    const status=await exec(process.execPath,[cli,'login','status'],options)
+    if(!/using chatgpt/i.test(status.stdout+status.stderr)) throw Error()
+  }catch{throw Error('Run Connect-ChatGPT.cmd and sign in with ChatGPT.')}
+  try{
+    const result=await exec(process.execPath,[cli,'exec','--skip-git-repo-check','--ephemeral','--ignore-user-config','--disable','unified_exec','--sandbox','read-only','--disable','shell_tool','-c','model_reasoning_effort="low"',prompt],options)
+    return decode(result.stdout)
+  }catch{throw Error('Codex unavailable. Check login, connectivity and plan limits.')}
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minnal AI</title><link rel="stylesheet" href="style.css">
+<main>
+<header><b><i>ϟ</i> Minnal AI</b><small>WINDOWS &nbsp; / &nbsp; 0.1</small></header>
+<section>
+<div class="row"><select id="lang" aria-label="Speech language"><option value="ml-IN">മലയാളം</option><option value="en-IN">English · IN</option></select>
+<select id="provider" aria-label="AI fallback"><option value="local">Local only</option><option value="codex">ChatGPT · Codex</option><option value="gemini">Gemini API</option></select></div>
+<div id="settings" hidden><input id="key" type="password" autocomplete="off" placeholder="Gemini API key · in memory only" aria-label="Gemini API key"></div>
+<p id="notice">Chrome may send audio to its speech service. Local commands skip AI.</p>
+<button id="mic" aria-label="Start or stop speaking"><svg viewBox="0 0 32 32" width="34" aria-hidden="true"><path d="M4 14v4 M10 9v14 M16 4v24 M22 10v12 M28 14v4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+<h1 id="state">പറയൂ</h1>
+<form><input id="prompt" maxlength="1000" aria-label="Command" placeholder="Speak or type a command…" autocomplete="off"><button>Run ↵</button></form>
+<div class="row"><label><input id="auto" type="checkbox" checked> Run final voice command</label><button id="stop">Stop · Esc</button></div>
+<output id="result" aria-live="polite">Try “Gmail ഒന്ന് തുറക്കാമോ”</output>
+<button hidden id="approve">Confirm action</button>
+</section>
+<footer><button>Open calculator</button><button>Notepad thurakku</button><button>YouTube തുറക്കൂ</button></footer>
+</main><script src="ui.js" type="module"></script></html>
