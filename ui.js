@@ -1,3 +1,4 @@
+import {studio} from './studio.js'
 const $=id=>document.getElementById(id)
 const field=$('prompt'), provider=$('provider'), result=$('result'), mic=$('mic'), approve=$('approve')
 let speech, active, pending
@@ -55,6 +56,7 @@ function idle(){
   mic.classList.remove('on')
 }
 function stop(){
+  studio.stop()
   $('choices').replaceChildren()
   const old=speech
   speech=null
@@ -68,6 +70,12 @@ function stop(){
 }
 async function run(confirmed,alternatives=[]){
   const text=field.value.trim()
+  if(!confirmed&&studio.ready()){
+    stop()
+    status('Designing...',true)
+    try{await studio.analyze(text)}finally{status('Answer ready')}
+    return
+  }
   const reply=text.toLowerCase().replace(/[.!?]+$/,'').trim()
   if(!confirmed&&pending&&Date.now()<pending.expires){
     if(/^(yes|ok|okay|അതെ|ശരി|വേണം|തുറക്കൂ|തുറക്ക്|ആ|athe|sheri|venam)$/.test(reply))confirmed=pending.action

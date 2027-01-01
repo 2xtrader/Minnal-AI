@@ -9,6 +9,7 @@ import {join} from 'node:path'
 import {existsSync,readFileSync} from 'node:fs'
 import {validate,url} from './commands.js'
 import {ask} from './providers.js'
+import {pixels,interpret,canva} from './design.js'
 
 const chrome=[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA]
   .filter(Boolean).map(p=>join(p,'Google/Chrome/Application/chrome.exe')).find(p=>existsSync(p))
@@ -31,6 +32,9 @@ function run(a){
 }
 const token=randomBytes(32).toString('hex')
 const files=new Map(['index.html','ui.js','style.css'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]))
+files.set('/studio.js',readFileSync(new URL('./studio.js',import.meta.url)))
+const bundle=join(import.meta.dirname,'node_modules/pptxgenjs/dist/pptxgen.bundle.js')
+if(existsSync(bundle))files.set('/slides.js',readFileSync(bundle))
 const dry=process.argv.includes('--test-mode')
 const desktop=process.argv.includes('--desktop')
 const tag=desktop?process.argv[process.argv.indexOf('--desktop')+1]:''
@@ -74,7 +78,7 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'){
     const path=req.url==='/'||req.url==='/?app='+tag?'/index.html':req.url
     if(!files.has(path)) return send(404,{})
-    res.setHeader('Content-Type',({'/index.html':'text/html','/ui.js':'text/javascript','/style.css':'text/css'})[path]+'; charset=utf-8')
+    res.setHeader('Content-Type',(path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8')
     return res.end(files.get(path))
   }
   if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-minnal']!==token) return send(403,{})
@@ -89,10 +93,24 @@ const server=createServer(async(req,res)=>{
   const ctrl=new AbortController()
   res.on('close',()=>ctrl.abort())
   try{
+    if(req.url==='/pixels'||req.url==='/canva'){
+      const chunks=[]
+      let n=0
+      for await(const part of req){n+=part.length;if(n>18000000)return send(413,{});chunks.push(part)}
+      const bytes=Buffer.concat(chunks)
+      if(req.url==='/canva'){
+        if(dry)return send(403,{})
+        return send(200,await canva(bytes,req.headers['x-canva-token'],AbortSignal.any([ctrl.signal,AbortSignal.timeout(85000)])))
+      }
+      const output=await pixels(bytes,ctrl.signal)
+      res.writeHead(200,{'Content-Type':'application/octet-stream'})
+      return res.end(output)
+    }
     let data=''
     req.setEncoding('utf8')
-    for await(const chunk of req){data+=chunk;if(data.length>5000)return send(413,{})}
+    for await(const chunk of req){data+=chunk;if(data.length>(req.url==='/design'?3600000:5000))return send(413,{})}
     const body=JSON.parse(data)
+    if(req.url==='/design'&&!dry)return send(200,await interpret(body,ctrl.signal))
     if(req.url==='/storage-check'&&!dry)return send(200,{ok:await storageCheck()})
     if(req.url==='/accounts'&&!dry)return send(200,await connections(body.action,body))
     if(req.url==='/status'&&desktop){

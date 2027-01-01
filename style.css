@@ -45,3 +45,14 @@ summary{cursor:pointer;overflow-wrap:anywhere;color:#d6e8fe}
 .switches [aria-pressed=true]{background:#233222;color:#beff84;border-color:#85bf56}
 #summary{overflow-wrap:anywhere;line-height:1.65}
 #profile{max-width:100%}
+#studio{margin-top:15px;border:1px solid #3e4b49;border-radius:15px;padding:13px;text-align:left;background:#141b1e}
+#studio summary,#openEditor{color:#bbfa76;font-weight:600}
+#studio input:not([type=color]){display:block;width:100%;margin:6px 0 10px;font-size:13px}
+#studio button,#studio select{font-size:13px}
+#analyze,#ppt{background:#bbfa76;color:#122110;font-weight:600}
+#studioState:empty{display:none}
+#art{display:block;max-width:100%;max-height:410px;margin:14px auto;touch-action:none;cursor:move}
+#layers>div{display:flex;gap:5px;margin:6px 0}
+#layers textarea{min-width:0;flex:1;background:#20282e;color:white;border:1px solid #43505c;border-radius:9px;font:14px "Segoe UI",sans-serif;padding:6px}
+#layers input{height:44px;width:44px;padding:5px}
+#openEditor{margin:8px}

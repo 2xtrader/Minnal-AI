@@ -2,6 +2,15 @@
 
 A small Windows voice launcher for Malayalam, English and common Manglish commands. Early alpha, MIT licensed.
 
+## Reference studio
+
+Install stable Rust with Cargo and Node.js, then run `npm ci`, `cargo test`, `cargo build --release` and `node --test`. Start.cmd also builds the native pixel processor when Cargo is on PATH. The Windows overlay uses C#, and the server and speech interface still use Node and Chrome.
+
+1. Expand **Reference studio** and choose a JPEG, WebP or PNG. **Edit locally** works without an AI account. Choose a filter, add text, edit the color and drag text on the preview.
+2. For AI layout matching, select ChatGPT via Codex or Gemini. Choose an optional replacement photo, type a request such as “തലക്കെട്ട് അവധിക്കാലം എന്നാക്കി മാറ്റൂ” and choose **Match reference**. While the panel is expanded with a reference selected, Run and automatic voice commands also submit the reference and instructions to the selected provider. Collapse the panel to resume normal commands. The separate replacement photo stays local during analysis.
+3. Check the result. Only the text layers are reconstructed. A single flattened background is retained. Erasing original text by blending neighboring pixels works best on solid colors. Busy backgrounds may show artifacts. Supplying a clean replacement photo avoids this step. The preview uses up to 2200 pixels on the long edge.
+4. Save PNG or editable PPTX. For direct import, enter an authorized Canva Connect access token with design:content:write permission in the app and choose **Send design to Canva**. This uploads the new PPTX to Canva. Open the returned editor link. No token is saved by Minnal. You can also upload the PPTX yourself. Canva may substitute fonts or adjust layout.
+
 ## Start on Windows 10 or 11
 
 1. Install [Node.js 22.12+](https://nodejs.org/) and Google Chrome.

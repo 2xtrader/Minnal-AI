@@ -27,6 +27,22 @@
 <form><input id="prompt" maxlength="1000" aria-label="Command" placeholder="Speak or type a command…" autocomplete="off"><button>Run ↵</button></form>
 <div class="row"><label><input id="auto" type="checkbox" checked> Run final voice command</label><button id="stop">Stop · Esc</button></div>
 <div id="choices"></div><output id="result" aria-live="polite">Try “Gmail ഒന്ന് തുറക്കാമോ”</output>
+<details id="studio"><summary>ϟ Reference studio · Canva</summary>
+<p>Choose a reference. Optionally replace its photo. Speak or type changes in the command box above. Run sends the reference and instructions to the selected AI.</p>
+<label>Reference<input type="file" id="ref" accept="image/jpeg,image/png,image/webp"></label>
+<label>Replacement photo · optional<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label>
+<div class="actions"><button id="analyze">Match reference</button><button id="offline">Edit locally</button><button id="resetArt">Clear</button></div>
+<output id="studioState" aria-live="polite"></output>
+<div id="workspace" hidden>
+<canvas id="art"></canvas>
+<div class="actions"><select id="looks" aria-label="Photo filter"><option>original</option><option>mono</option><option>warm</option><option>vivid</option></select><button id="addLayer">+ Text</button></div>
+<div id="layers"></div>
+<div class="actions"><button id="png">Save PNG</button><button id="ppt">Save editable PPTX</button></div>
+<p>Upload the PPTX to Canva, or send it directly with a Canva Connect access token. The token is used for this import only.</p>
+<input type="password" id="canvaKey" autocomplete="off" placeholder="Canva Connect access token">
+<button id="importDesign">Send design to Canva</button>
+<a id="openEditor" hidden target="_blank" rel="noopener noreferrer">Open Canva editor ↗</a>
+</div></details>
 <button hidden id="approve">Confirm action</button>
 </section>
 <footer><button>Open calculator</button><button>Notepad thurakku</button><button>YouTube തുറക്കൂ</button></footer>
