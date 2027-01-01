@@ -6,7 +6,7 @@ A small Windows voice launcher for Malayalam, English and common Manglish comman
 
 1. Install [Node.js 22.12+](https://nodejs.org/) and Google Chrome.
 2. [Download the source](https://github.com/2xtrader/Minnal-AI/archive/refs/heads/main.zip), extract it and double-click **Start.cmd**. This builds Minnal.exe locally using the Windows .NET Framework compiler. Keep the files together. Local mode needs no npm install.
-3. Choose മലയാളം or English, tap the waveform and allow microphone access. You can also type and press Enter. Uncheck **Run final voice command** to review transcripts.
+3. Choose Auto, മലയാളം or English, tap the waveform and allow microphone access. You can also type and press Enter. Uncheck **Run final voice command** to review transcripts.
 4. Minimize the Chrome app window or press **Mini bar**. A small native Windows control bar stays above other windows at the top center. Press **Mic** to speak, **Stop** to cancel or **Open** to return. Allow microphone access in the main window first. Close the main window to quit.
 5. Esc is registered globally during active work when available. Stop discards pending responses and cannot reverse a launch or guarantee cancellation of provider usage. If the native build fails, the console fallback has no mini bar.
 
@@ -22,7 +22,7 @@ Codex remaining percentages show primary and secondary windows when reported, re
 | Calculator thurakku | Start Calculator |
 | Open downloads | Open Downloads |
 
-Also supports Chrome, Notepad, Google, YouTube, ChatGPT and Gemini. Opening a website simply navigates to it. Search terms go to the selected search site. Only one action per request. The Windows mini bar can also activate named accessible controls. General screen reasoning, arbitrary typing and multi-step tasks are still in development.
+Also supports Chrome, Notepad, Google, YouTube, ChatGPT and Gemini. Opening a website simply navigates to it. Search terms go to the selected search site. For **ChatGPT തുറന്ന് New Chat എടുക്ക്**, Minnal opens ChatGPT and looks for one visible New chat control in the active browser. It checks the site and target again after moving, then invokes the control. Keep Chrome in front and the sidebar visible. The Windows mini bar can also activate named accessible controls. General screen reasoning, arbitrary typing and multi-step tasks are still in development.
 
 ## Activate a button or link
 
@@ -32,14 +32,14 @@ In the main window, disable automatic execution to review recognition alternativ
 
 ## Independent pointer
 
-After a launch, a black arrow with a white outline and green Minnal label glides toward the matching foreground window. This click-through overlay never takes over the mouse. The animation lasts about 310 ms and runs independently from the launch. If the destination cannot be matched, the overlay stays hidden. A launch marker indicates the destination, not a click or proof that a page finished loading.
+After a launch, a black arrow with a white outline and green Minnal label glides toward the matching foreground window. This click-through overlay never takes over the mouse. The arrow eases from its previous position and fades after arrival. Launches run independently of the animation. If the destination cannot be matched, the overlay stays hidden. A launch marker indicates the destination, not a click or proof that a page finished loading.
 
 ## Optional AI fallback
 
 Local matches run first. For unmatched commands, selecting a provider sends the transcript to it. Review the proposed destination and query before confirming. There is no automatic provider switching.
 
-- **ChatGPT via Codex**. Run Connect-ChatGPT.cmd once. This installs the pinned official Codex CLI and starts login. Choose ChatGPT in the login flow. Minnal uses a separate CODEX_HOME under %LOCALAPPDATA%\MinnalAI\codex. Each request starts an ephemeral read-only Codex process. Cold starts can be slow. Codex eligibility and limits apply independently from ordinary chat. To disconnect, set CODEX_HOME to that same path in your terminal and run npx codex logout from this folder.
-- **Gemini API**. Choose Gemini and enter an [AI Studio key](https://aistudio.google.com/apikey) in the password field. Use a free-tier project without billing to avoid charges. This uses gemini-3.1-flash-lite and requires model access. Gemini app subscriptions do not set this API quota. The key stays in memory and is cleared from the field when changing provider.
+- **ChatGPT via Codex**. Run Connect-ChatGPT.cmd once. This installs the pinned official Codex CLI and starts login. Choose ChatGPT in the login flow. Minnal uses a separate CODEX_HOME under %LOCALAPPDATA%\MinnalAI\codex. Each request starts an ephemeral read-only Codex process. Cold starts can be slow. Codex eligibility and limits apply independently from ordinary chat. Use Accounts to add, switch or sign out of a ChatGPT profile. Language, provider and active profile persist across restarts.
+- **Gemini API**. Choose Gemini and enter an [AI Studio key](https://aistudio.google.com/apikey) in the password field. Use a free-tier project without billing to avoid charges. This uses gemini-3.1-flash-lite and requires model access. Gemini app subscriptions do not set this API quota. In Accounts, choose Verify & save. Minnal checks model access and stores the key using Windows DPAPI for the current user. Forget removes the local copy.
 
 Chrome speech recognition may process audio online even in local mode. Language availability, accuracy and delays vary. Minnal listens on a random loopback port. Keep the console link private. Minnal does not save transcript history. Browser and provider policies apply.
 
@@ -52,4 +52,4 @@ Run **Minnal.exe --self-test** after building to check native pointer drawing an
 Auto starts with Chrome Malayalam (India) recognition and interprets familiar English and Manglish phrases too. It requests up to five transcript alternatives. This is a Malayalam-first command selector, not simultaneous audio transcription in two languages. Select English for predominantly English dictation. A supported app name alone can open it. Secondary guesses require confirmation. When a destination prompt appears, use the mic again and say അതെ or വേണ്ട within 30 seconds. Unmatched requests may send the transcript and its alternatives to the chosen AI provider. Local-only mode keeps those out of the AI fallback.
 
 Say **Open Instagram**, **Insta**, **ഇൻസ്റ്റാഗ്രാം തുറക്ക്**, **WhatsApp web**, **Google Drive**, or **യൂറ്റ്യൂബ്**. For sites outside the shortcuts, say or type an explicit host such as **open docs.python.org**. An AI provider can suggest a new site for a clear open request. Automatic brand matching checks the spelling against the hostname, not site ownership. Use an exact domain for sensitive sites. A name that cannot be matched may need clarification.
-The compact Windows bar has two rows. Click Control computer, type a request and press Enter, or click the microphone. The blue Open button restores the main window. It changes to Stop during a request. The lower row displays provider usage when available.
+The compact Windows bar has two rows. Click Control computer, type a request and press Enter, or click the microphone. The lime Open button on the charcoal bar restores the main window. It changes to Stop during a request. The lower row displays provider usage when available.

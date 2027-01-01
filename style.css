@@ -28,3 +28,14 @@ footer button{background:transparent;padding:7px}
 input{accent-color:#bbfa76}
 
 #meter{color:#bbfa76;margin-top:12px;font:13px Segoe UI,sans-serif} #mini{font-size:13px}
+#accounts{margin:12px 0 0;text-align:left;border:1px solid #39434c;border-radius:14px;padding:10px 12px;font-size:13px}
+summary{cursor:pointer;overflow-wrap:anywhere;color:#d6e8fe}
+.account{padding:14px 0;border-top:1px solid #37414c;margin-top:10px}
+.account strong{display:block}
+#profile{margin-top:9px;width:100%;max-width:100%}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+#accounts button{font-size:12px;padding:7px 10px}
+#save,#login{background:#bbfa76;color:#152216}
+#feedback:empty{display:none}
+#accounts small{letter-spacing:0;font:12px "Segoe UI",sans-serif}
+#lang{min-width:0}

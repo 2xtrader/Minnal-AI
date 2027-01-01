@@ -4,6 +4,28 @@ import {parse,validate,url} from './commands.js'
 import {decode} from './providers.js'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+test('provider and language persist independently of credentials',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'minnal-test-'))
+  try{
+    const child=spawn(process.execPath,['--input-type=module','-e',`
+      import {connections,settings} from './accounts.js'
+      import assert from 'node:assert/strict'
+      for(const [provider,lang] of [['gemini','ml-IN'],['local','en-IN'],['codex','auto']]){
+        const state=await connections('select',{provider,lang,profile:'../invalid'})
+        assert.equal(state.gemini,false)
+        assert.equal(state.active,'main')
+        assert.equal((await settings()).selected,provider)
+        assert.equal((await settings()).lang,lang)
+      }
+      await assert.rejects(connections('select',{provider:'unknown',lang:'auto'}))
+      assert.equal((await settings()).selected,'codex')
+    `],{cwd:new URL('.',import.meta.url),env:{...process.env,LOCALAPPDATA:dir},stdio:'inherit'})
+    assert.equal((await once(child,'close'))[0],0)
+  }finally{await rm(dir,{recursive:true,force:true})}
+})
 for(const [phrase,target] of Object.entries({
   'എടാ എന്റെ ജിമെയിൽ ഒന്ന് തുറക്കാമോ':'gmail','Gmail ഒന്ന് തുറക്കാമോ':'gmail',
   'YouTube തുറക്കൂ':'youtube','calculator thurakku':'calculator','Open calculator':'calculator',
@@ -117,4 +139,13 @@ test('new site navigation uses only an explicit domain or matching brand',()=>{
   assert.equal(resolveLaunch('do not open wikipedia',{website:'wikipedia.org'}),null)
   assert.equal(resolveLaunch('What is wikipedia?',{website:'wikipedia.org'}),null)
   assert.equal(resolveLaunch('open youtube',{target:'gmail'}),null)
+})
+
+test('spoken sequences and Malayalam searches',()=>{
+  for(const q of ['ChatGPT തുറന്ന് New Chat എടുക്ക്','open chatgpt and click new chat','ചാറ്റ് ജിപിടി തുറന്നിട്ട് പുതിയ ചാറ്റ് തുടങ്ങൂ','ചാറ്റ് ജിപിടിയിൽ ന്യൂ ചാറ്റിലേക്ക് പോണം'])
+    assert.deepEqual(choose(q),{newChat:true,open:true},q)
+  assert.deepEqual(choose('New Chat എടുക്ക്'),{newChat:true,open:false})
+  assert.equal(choose('ന്യൂ ചാറ്റ് തുടങ്ങരുത്'),null)
+  assert.deepEqual(choose('എടാ നീ യൂട്യൂബിൽ കയറി മലയാളം പാട്ടുകൾ എന്ന് സെർച്ച് ചെയ്യൂ'),{target:'youtube',query:'മലയാളം പാട്ടുകൾ'})
+  assert.deepEqual(choose('മിന്നലേ ക്രോമിൽ ഇൻസ്റ്റാഗ്രാം ഒന്നെടുത്തേ'),{target:'instagram'})
 })

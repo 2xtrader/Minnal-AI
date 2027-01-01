@@ -6,7 +6,17 @@
 <section>
 <div class="row"><select id="lang" aria-label="Speech language"><option value="auto">Auto · മലയാളം + EN</option><option value="ml-IN">മലയാളം</option><option value="en-IN">English · IN</option></select>
 <select id="provider" aria-label="AI fallback"><option value="local">Local only</option><option value="codex">ChatGPT · Codex</option><option value="gemini">Gemini API</option></select></div>
-<div id="settings" hidden><input id="key" type="password" autocomplete="off" placeholder="Gemini API key · in memory only" aria-label="Gemini API key"></div>
+<details id="accounts">
+<summary id="summary">Accounts · Checking…</summary>
+<div class="account"><strong>ChatGPT · Codex</strong>
+<select id="profile" aria-label="ChatGPT account"></select>
+<div class="actions"><button id="login">Sign in</button><button id="add">Add account</button><button id="logout">Sign out</button></div></div>
+<div class="account"><strong id="gemState">Gemini API</strong>
+<input id="key" type="password" autocomplete="off" placeholder="Paste a Gemini API key here" aria-label="Gemini API key">
+<div class="actions"><button id="save">Verify &amp; save</button><button id="forget">Disconnect</button><button id="checkStore">Test storage</button></div>
+<small>Saved under your Windows login. Gemini API usage may cost money.</small></div>
+<button id="reload">Refresh accounts</button>
+<output id="feedback" aria-live="polite"></output></details>
 <div id="meter">Local · no usage cap</div><p id="notice">Chrome may send audio to its speech service. Local commands skip AI.</p>
 <button id="mic" aria-label="Start or stop speaking"><svg viewBox="0 0 32 32" width="34" aria-hidden="true"><path d="M4 14v4 M10 9v14 M16 4v24 M22 10v12 M28 14v4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
 <h1 id="state">പറയൂ</h1>

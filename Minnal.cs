@@ -23,8 +23,6 @@ partial class Minnal : Form {
   readonly MinnalPointer pointer=new MinnalPointer();
   readonly Process node=new Process();
   readonly Timer timer=new Timer();
-  readonly Button mic=new Button(),stop=new Button(),expand=new Button();
-  readonly Label state=new Label(),quota=new Label();
   IntPtr window;
   bool escape, closing, busy;
   int ticks;
@@ -35,9 +33,10 @@ partial class Minnal : Form {
   void RestoreMain(){
     Finish("cancel");
     if(window==IntPtr.Zero)return;
-    ShowWindow(window,9);SetForegroundWindow(window);Hide();
+    ShowWindow(window,9);SetForegroundWindow(window);fly.Hide();
   }
   void Status(string line){
+    if(line.StartsWith("newchat|")){NewChat(line.Split('|')[1]);return;}
     if(line.StartsWith("click|")){FindControl(line);return;}
     if(line=="abort"){Finish("cancel");return;}
     if(line.StartsWith("follow|")){pointer.Follow(line.Substring(7),window);return;}
@@ -48,7 +47,7 @@ partial class Minnal : Form {
     busy=parts[1]=="busy";
     if(busy&&!escape)escape=RegisterHotKey(Handle,1,0x4000,27);
     if(!busy&&escape){UnregisterHotKey(Handle,1);escape=false;}
-    if(parts[2]=="Stopped")pointer.Cancel();
+    if(parts[2]=="Stopped"){Finish("cancel");pointer.Cancel();}
     state.Text=parts[2];
     quota.Text=parts[3];
     UpdateBar();
@@ -74,11 +73,7 @@ partial class Minnal : Form {
     }
     if(!IsWindow(window)){Cleanup();return;}
     Track();
-    if(IsIconic(window)){
-      var area=Screen.FromHandle(window).WorkingArea;
-      Location=new Point(area.Left+(area.Width-Width)/2,area.Top+16);
-      if(!Visible)Show();
-    }else if(Visible)Hide();
+    if(IsIconic(window))PlaceBar();else if(fly.IsVisible)fly.Hide();
   }
   public Minnal(bool test=false){
     Text="Minnal controls";TopMost=true;FormBorderStyle=FormBorderStyle.None;
@@ -98,7 +93,7 @@ partial class Minnal : Form {
     FormClosed+=delegate{Cleanup();};
   }
   public void Cleanup(){
-    if(closing)return;closing=true;timer.Stop();pointer.Dispose();
+    if(closing)return;closing=true;timer.Stop();fly.Close();pointer.Dispose();
     if(escape)UnregisterHotKey(Handle,1);
     if(!node.HasExited)node.StandardInput.Close();
     Application.ExitThread();
@@ -113,21 +108,16 @@ partial class Minnal : Form {
         test.Tick+=delegate{
           if(step==0){ShowWindow(fake.Handle,5);ShowWindow(fake.Handle,6);}
           if(step==1){
-            if(!bar.Visible)Environment.Exit(11);
+            if(!bar.fly.IsVisible)Environment.Exit(11);
             bar.Status("ui|idle|Minnal AI|Codex 31% / 72% left");
-            if(args.Length==2){
-              using(var bmp=new Bitmap(240,70)){
-                bar.DrawToBitmap(bmp,bar.ClientRectangle);
-                bmp.Save(args[1],System.Drawing.Imaging.ImageFormat.Png);
-              }
-            }
+            if(args.Length==2)bar.Preview(args[1]);
             bar.Status("ui|busy|Listening...|Local");
-            if(!bar.stop.Visible||!bar.mic.Visible)Environment.Exit(13);
+            if(!bar.stop.IsVisible||!bar.mic.IsVisible)Environment.Exit(13);
             bar.Status("ui|idle|Minnal AI|Local");
-            bar.expand.PerformClick();
+            bar.RestoreMain();
           }
           if(step==2){
-            if(bar.Visible||IsIconic(fake.Handle))Environment.Exit(12);
+            if(bar.fly.IsVisible||IsIconic(fake.Handle))Environment.Exit(12);
             bar.Cleanup();Environment.Exit(0);
           }
           step++;

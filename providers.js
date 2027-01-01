@@ -13,7 +13,8 @@ export function decode(text){
   if(validate(a)&&a.target!=='website') return {target:a.target,query:a.query}
   return {answer:typeof a?.answer==='string'?a.answer:'Try a shorter command.'}
 }
-export async function ask(provider,input,key,signal){
+const checked=new Map()
+export async function ask(provider,input,key,signal,profile){
   const prompt=instruction+JSON.stringify(input)
   if(provider==='gemini'){
     if(!key) throw Error('Enter your Gemini API key in Settings.')
@@ -30,19 +31,22 @@ export async function ask(provider,input,key,signal){
   const home=join(process.env.LOCALAPPDATA,'MinnalAI')
   const cwd=join(home,'empty')
   await mkdir(cwd,{recursive:true})
-  const env={...process.env,CODEX_HOME:join(home,'codex')}
+  const env={...process.env,CODEX_HOME:profile||join(home,'codex')}
   for(const k of ['OPENAI_API_KEY','CODEX_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY']) delete env[k]
   const cli=codexPath()
   const options={cwd,env,signal,windowsHide:true,timeout:45000}
   try{
+    if((checked.get(env.CODEX_HOME)||0)<Date.now()){
     const status=await exec(cli,['login','status'],options)
     if(!/using chatgpt/i.test(status.stdout+status.stderr)) throw Error()
-  }catch{throw Error('Run Connect-ChatGPT.cmd and sign in with ChatGPT.')}
+    checked.set(env.CODEX_HOME,Date.now()+60000)
+    }
+  }catch(e){throw Error(e.code==='ENOENT'?'Codex component missing. Run Connect-ChatGPT.cmd.':'Sign in with ChatGPT in Accounts.')}
   try{
     const request=exec(cli,['exec','--skip-git-repo-check','--ephemeral','--ignore-user-config','--disable','unified_exec','--sandbox','read-only','--disable','shell_tool','-c','model_reasoning_effort="low"','-'],options)
     request.child.stdin.on('error',()=>{})
     request.child.stdin.end(prompt, 'utf8')
     const result=await request
     return decode(result.stdout)
-  }catch(e){if(/usage limit|quota exceeded|rate limit/i.test(e.stderr||''))throw Error('Codex limit reached.');throw Error('Codex unavailable. Check login, connectivity and plan limits.')}
+  }catch(e){checked.delete(env.CODEX_HOME);if(/usage limit|quota exceeded|rate limit/i.test(e.stderr||''))throw Error('Codex limit reached.');throw Error('Codex unavailable. Check login, connectivity and plan limits.')}
 }

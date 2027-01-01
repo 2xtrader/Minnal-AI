@@ -90,7 +90,7 @@ async function run(confirmed,alternatives=[]){
   try{
     const res=await fetch('/command',{method:'POST',signal:current.signal,
       headers:{'Content-Type':'application/json','X-Minnal':location.hash.slice(1)},
-      body:JSON.stringify({text,confirmed,alternatives,provider:provider.value,key:provider.value==='gemini'?$('key').value:undefined})})
+      body:JSON.stringify({text,confirmed,alternatives,provider:provider.value})})
     const data=await res.json()
     if(active!==current)return
     if(!data.target&&/^(?:യൂട്യൂബ്|യൂ ട്യൂബ്|youtube) തുറക്കണോ[?]?$/i.test(data.answer?.trim()||''))data.target='youtube'
@@ -115,19 +115,58 @@ $('stop').onclick=()=>{stop();status('Stopped');result.textContent='Stopped. Lau
 document.onkeydown=e=>{if(e.key==='Escape')$('stop').click()}
 document.querySelector('form').onsubmit=e=>{e.preventDefault();run()}
 field.oninput=()=>{if(pending&&!speech){approve.hidden=true;return}if(active||speech)result.textContent='Cancelled';stop()}
-$('lang').onchange=stop
-provider.onchange=()=>{
-  stop()
-  quota={local:'Local · no usage cap',codex:'Codex · checking',gemini:'Gemini · quota unknown'}[provider.value]
-  status()
-  refresh()
-  $('settings').hidden=provider.value!=='gemini'
-  $('key').value=''
-  $('notice').textContent='Chrome may send audio for recognition. '+({
-    local:'Local commands skip AI.',codex:'Other requests go to Codex. Run Connect-ChatGPT.cmd first.',
-    gemini:'Other requests go to Gemini. API charges may apply.'
-  })[provider.value]
+let poll, revision=0
+async function sync(action='state',params={}){
+  const id=++revision
+  clearTimeout(poll)
+  if(action!=='state')stop()
+  const out=$('feedback')
+  out.textContent='Checking…'
+  try{
+    const r=await post('/accounts',{action,...params})
+    const v=await r.json()
+    if(id!==revision)return
+    if(!r.ok)throw Error(v.answer||'Could not check accounts')
+    const current=v.accounts.find(a=>a.id===v.active)
+    $('profile').replaceChildren(...v.accounts.map(a=>new Option(a.label,a.id,false,a.id===v.active)))
+    $('login').hidden=current.connected
+    $('logout').hidden=!current.connected&&v.active==='main'
+    $('login').disabled=$('add').disabled=!!v.login
+    $('gemState').textContent=v.gemini?'Gemini API · Key saved':'Gemini API · Not connected'
+    $('forget').hidden=!v.gemini
+    $('save').textContent=v.gemini?'Replace key':'Verify & save'
+    provider.value=v.selected
+    $('lang').value=v.lang
+    if(!speech&&!active)idle()
+    const account=current.connected?'ChatGPT · '+current.label:!v.installed?'Codex not installed':current.label
+    $('summary').textContent='Accounts · '+(v.selected==='gemini'?$('gemState').textContent:account)
+    quota={local:'Local · no usage cap',codex:current.connected?'Codex · checking':'Codex · check account',gemini:v.gemini?'Gemini · key saved':'Gemini · connect first'}[provider.value]
+    $('notice').textContent='Chrome may process audio online. '+({local:'Local commands only.',codex:'Unmatched requests go to ChatGPT via Codex.',gemini:'Unmatched requests go to Gemini. API fees may apply.'})[provider.value]
+    if(!speech&&!active&&!pending)status()
+    if(current.connected)refresh()
+    out.textContent=v.login?'Complete sign-in in your browser.':action==='connect'?'Gemini key verified and saved.':''
+    if(v.login)poll=setTimeout(()=>sync(),3500)
+  }catch(e){
+    if(id!==revision)return
+    out.textContent=e.message
+    $('accounts').open=true
+  }
 }
+const select=()=>sync('select',{provider:provider.value,profile:$('profile').value,lang:$('lang').value})
+provider.onchange=()=>{ $('key').value='';if(provider.value==='gemini'&&$('forget').hidden)$('accounts').open=true;select() }
+$('lang').onchange=select
+$('profile').onchange=()=>{provider.value='codex';select()}
+$('login').onclick=()=>sync('login')
+$('add').onclick=()=>sync('login',{add:true})
+$('logout').onclick=()=>{if(confirm('Sign out of this Minnal ChatGPT profile?'))sync('remove')}
+$('forget').onclick=()=>{if(confirm('Remove the saved Gemini key on this PC?'))sync('forget')}
+$('reload').onclick=()=>sync()
+$('save').onclick=()=>{const key=$('key').value.trim();$('key').value='';sync('connect',{key})}
+$('checkStore').onclick=async()=>{
+  $('feedback').textContent='Testing with a temporary value…'
+  try{const v=await (await post('/storage-check')).json();$('feedback').textContent=v.ok?'Windows storage test passed.':'Windows protection unavailable.'}catch{$('feedback').textContent='Storage check failed.'}
+}
+sync()
 document.querySelectorAll('footer button').forEach(b=>b.onclick=()=>{field.value=b.textContent;run()})
 mic.onclick=()=>{
   if(speech){speech.stop();return}
@@ -141,9 +180,16 @@ mic.onclick=()=>{
   r.lang=smart?'ml-IN':$('lang').value
   r.interimResults=true
   r.maxAlternatives=5
+  r.continuous=false
+  if('phrases' in r&&window.SpeechRecognitionPhrase&&r.processLocally===true){
+    try{r.phrases=['YouTube','Gmail','Instagram','WhatsApp','യൂട്യൂബ്','ഇൻസ്റ്റാഗ്രാം','ജിമെയിൽ','വാട്ട്സ്ആപ്പ്','തുറക്കൂ','എടുത്തേ','ഓപ്പൺ','തിരയൂ'].map(word=>new SpeechRecognitionPhrase(word,2))}catch{}
+  }
   r.onresult=e=>{
     if(speech!==r)return
-    field.value=e.results[0][0].transcript
+    const items=Array.from(e.results)
+    const utterance=items.map(x=>x[0].transcript).join(' ').trim()
+    field.value=utterance
+    if(!items.every(item=>item.isFinal)){result.textContent=utterance;return}
     if(e.results[0].isFinal&&!$('auto').checked){
       const box=$('choices');box.replaceChildren()
       for(const alt of Array.from(e.results[0]).slice(1)){
@@ -155,7 +201,7 @@ mic.onclick=()=>{
     if(e.results[0].isFinal){
       speech=null
       idle()
-      if($('auto').checked)run(undefined,smart?Array.from(e.results[0]).slice(1).map(x=>x.transcript.slice(0,340)):[])
+      if($('auto').checked)run(undefined,smart&&items.length===1?Array.from(e.results[0]).slice(1).map(x=>x.transcript.slice(0,340)):[])
       else {result.textContent='Check the transcript and press Run.';status('Answer ready')}
     }
   }

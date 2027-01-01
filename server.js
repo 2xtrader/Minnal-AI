@@ -1,3 +1,4 @@
+import {settings,homeFor,geminiKey,connections,storageCheck} from './accounts.js'
 import {choose,resolveLaunch} from './speech.js'
 import {usage} from './quota.js'
 import {createInterface} from 'node:readline'
@@ -36,7 +37,7 @@ const tag=desktop?process.argv[process.argv.indexOf('--desktop')+1]:''
 const clients=new Set()
 let waiting
 const messages={done:'Activated',cancel:'Cancelled',focus:'Minimize Minnal and focus the target window first.',changed:'Window or control changed. Try again.',missing:'No unique visible button or link with that name.'}
-function clickControl(label,signal){
+function clickControl(label,signal,newChat=false){
   if(waiting)return Promise.resolve('Another action is pending.')
   return new Promise(resolve=>{
     const id=randomBytes(8).toString('hex')
@@ -50,7 +51,8 @@ function clickControl(label,signal){
     }
     waiting={id,finish}
     signal.addEventListener('abort',cancel,{once:true})
-    console.log('click|'+id+'|'+Buffer.from(label).toString('base64'))
+    if(newChat)console.log('newchat|'+id)
+    else console.log('click|'+id+'|'+Buffer.from(label).toString('base64'))
   })
 }
 if(desktop){
@@ -83,7 +85,7 @@ const server=createServer(async(req,res)=>{
     res.on('close',()=>clients.delete(res))
     return
   }
-  if(req.url==='/usage')return send(200,{quota:dry?'Codex · unknown':await usage()})
+  if(req.url==='/usage')return send(200,{quota:dry?'Codex · unknown':await usage(homeFor((await settings()).active))})
   const ctrl=new AbortController()
   res.on('close',()=>ctrl.abort())
   try{
@@ -91,13 +93,15 @@ const server=createServer(async(req,res)=>{
     req.setEncoding('utf8')
     for await(const chunk of req){data+=chunk;if(data.length>5000)return send(413,{})}
     const body=JSON.parse(data)
+    if(req.url==='/storage-check'&&!dry)return send(200,{ok:await storageCheck()})
+    if(req.url==='/accounts'&&!dry)return send(200,await connections(body.action,body))
     if(req.url==='/status'&&desktop){
       const clean=x=>String(x).replace(/[|\r\n]/g,' ').slice(0,70)
       console.log(body.mini?'mini':['ui',body.busy?'busy':'idle',clean(body.state),clean(body.quota)].join('|'))
       return send(200,{})
     }
     if(req.url!=='/command')return send(404,{})
-    const {text,provider,key,confirmed}=body
+    const {text,provider,confirmed}=body
     if(typeof text!=='string'||!text.trim()||text.length>1000) return send(400,{answer:'Use 1–1000 characters.'})
     const start=performance.now()
     const alternatives=Array.isArray(body.alternatives)?body.alternatives.filter(x=>typeof x==='string'&&x.length<350).slice(0,4):[]
@@ -105,6 +109,14 @@ const server=createServer(async(req,res)=>{
     const ms=performance.now()-start
     if(confirmed?.target==='website')return send(400,{answer:'Enter the domain directly.'})
     if(!confirmed&&a?.suggest)return send(200,{target:a.suggest})
+    if(!confirmed&&a?.newChat){
+      if(dry)return send(200,{answer:'Preview · New chat',ms})
+      if(!desktop)return send(200,{answer:'Start the desktop app to use New Chat.'})
+      if(waiting)return send(200,{answer:'Another action is pending.'})
+      if(a.open)await run({target:'chatgpt'})
+      const answer=await clickControl('New chat',ctrl.signal,true)
+      return send(200,{answer,ms})
+    }
     if(!confirmed&&a?.click){
       if(dry)return send(200,{answer:'Preview · click '+a.click,ms})
       if(!desktop)return send(200,{answer:'Use the Windows mini bar for button commands.'})
@@ -114,7 +126,10 @@ const server=createServer(async(req,res)=>{
     if(a?.stop&&!confirmed) return send(200,{answer:'Stopped'})
     if(!a&&!confirmed){
       if(provider==='local'||dry) return send(200,{answer:'Try “open Gmail” or select an AI provider for other requests.'})
-      const proposal=await ask(provider,alternatives.length?{transcript:text,alternatives}:text,key,AbortSignal.any([ctrl.signal,AbortSignal.timeout(50000)]))
+      const settingsNow=await settings()
+      if(provider!==settingsNow.selected)return send(409,{answer:'Provider changed. Refresh Accounts first.'})
+      const key=provider==='gemini'?await geminiKey():undefined
+      const proposal=await ask(provider,alternatives.length?{transcript:text,alternatives}:text,key,AbortSignal.any([ctrl.signal,AbortSignal.timeout(50000)]),homeFor(settingsNow.active))
       if(ctrl.signal.aborted)return
       a=resolveLaunch(text,proposal)
       if(!a)return send(200,proposal.website?{answer:'Say the exact address, for example open example.com.'}:proposal)

@@ -29,10 +29,10 @@ function infer(text){
   return single?.target&&!single.query?single:null
 }
 export function choose(text,other=[]){
-  const top=infer(text)
+  const top=infer(text)||conversational(text)
   if(top||negative.test(text)||text.trim().split(/\s+/).length>6)return top
   // A disagreement or unclear first transcript must not silently launch an app.
-  const candidates=other.map(infer).filter(a=>a?.target&&!a.query)
+  const candidates=other.map(x=>infer(x)||conversational(x)).filter(a=>a?.target&&!a.query)
   const targets=new Set(candidates.map(a=>a.target))
   if(targets.size===1&&!targets.has('website'))return {suggest:candidates[0].target}
   return null
@@ -57,4 +57,26 @@ export function resolveLaunch(text,proposal){
   if(base.length!==2&&!(base.length===3&&['co','com','org'].includes(base[1])&&base[2].length===2))return null
   if(base[0].length<3||base[0].replaceAll('-','')!==subject.replace(/[ -]/g,''))return null
   return {target:'website',host}
+}
+export function conversational(text){
+  const normal=normalizeSpoken(text)
+  if(negative.test(normal))return null
+  const s=normal
+    .replace(/ചാറ്റ്\s*ജി\s*പി\s*ടി(?:യിൽ|യിൽനിന്ന്|യിലേക്ക്)?|chat\s*gpt(?:il|യിൽ)?/giu,' chatgpt ')
+    .replace(/ന്യൂ\s*ചാറ്റ്(?:ിലേക്ക്|ലേക്ക്)?|ന്യൂ\s*ചാറ്റിലേക്ക(?:്|ു)|പുതിയൊരു ചാറ്റ്|പുതിയ ചാറ്റ്|പുതിയ ചാറ്റിലേക്ക്|new\s*chat(?:ലേക്ക്|ിലേക്ക്|il|ilekku)?/gu,' newchat ')
+    .replace(/ഇൻസ്റ്റാഗ്രാമിൽ|ഇൻസ്റ്റഗ്രാമിൽ|ഇൻസ്റ്റാഗ്രാമിൽ|ഇൻസ്റ്റാഗ്രാം|ഇൻസ്റ്റഗ്രാം|ഇൻസ്റ്റാ|ഇൻസ്റ്റ|\binsta\b/gu,' instagram ')
+    .replace(/വാട്ട്സ്?\s*ആപ്പ്|വാട്സാപ്പ്|വാട്സ്ആപ്പ്|വാട്സാപ്|വാട്ട്സാപ്പ്|വാട്ട്സ്ആപ്പ്/gu,' whatsapp ')
+    .replace(/ക്രോമിൽ|ക്രോം ബ്രൗസറിൽ|chrome browser|in chrome|chromeil/gu,' ')
+    .replace(/\s+/gu,' ').trim()
+  const request=s.split(' ').filter(w=>!fillers.test(w)&&!verbs.test(w)&&
+    !/^(?:ഒന്നിങ്ങ്|ഒന്ന്|എനിക്കിപ്പോൾ|എനിക്കിപ്പോ|അതൊന്ന്|ഒന്നെടുത്ത്|ഒന്നെടുത്തേ|ഒന്നെടുക്ക്|എടുത്തു|തുറന്നിട്ട്|തുറന്നുവെക്ക്|തുറന്നുതരാമോ|തുറന്നുതരുമോ|തുറന്നുതന്നേ|തുറന്നുവെക്കൂ|ഇട്ടേ|വച്ചേ|എടുത്തുവെക്ക്|തുടങ്ങ്|തുടങ്ങൂ|തുടങ്ങണം|ആരംഭിക്കൂ|ആരംഭിക്ക്|ചെയ്തിട്ട്|ചെയ്തുതന്നേ|ചെയ്തേരെ|പോയിട്ട്|കയറിയിട്ട്|പിന്നെ|എന്നിട്ട്|അതിൽ|അവിടെ|അങ്ങോട്ട്|അതിന്റെ|അതിലെ|വേണ്ടി|എനിക്കത്|വേഗത്തിൽ|ബട്ടൺ|അമർത്തൂ|ഞെക്ക്|ക്ലിക്ക്|പോണം|പോവണം|പോയിക്കോ|മാറ്റൂ|click|on|and|then|a|in|the|new|button|thuranittu|thurannittu|eduthu|eduth|eduthittu|athil|poyi|cheythittu|cheyth|tharuo|tharamo|tharane|onnnu|keroo|keri|thudangu|povanam|venam|app|application|സൈറ്റ്|ആപ്പ്|അപ്ലിക്കേഷൻ|വെബ്സൈറ്റ്)$/iu.test(w))
+  if(request.join(' ')==='chatgpt newchat'||request.join(' ')==='newchat chatgpt')return {newChat:true,open:true}
+  if(request.join(' ')==='newchat')return {newChat:true,open:false}
+  if(request.length===1){
+    const hit=parse(request[0])
+    if(hit?.target&&!hit.query)return hit
+  }
+  const search=s.match(/^(?:എടാ |മിന്നലേ |നീ |എനിക്ക് |ഒന്ന് )*(youtube|google|ഗൂഗിളിൽ|ഗൂഗിൾ) (?:തുറന്നിട്ട് |തുറന്ന് |എടുത്ത് |കയറി |ഒന്ന് )*(.+?) (?:എന്ന് |എന്നൊന്ന് |ഒന്ന് )*(?:സെർച്ച്|സേർച്ച്|search|തിരഞ്ഞു|തിരയൂ|തപ്പി)(?: ചെയ്യൂ| ചെയ്യ്| ചെയ്തു താ| ചെയ്ത് താ| cheyy| ചെയ്യു| നോക്കൂ| നോക്ക്| ചെയ്യണം| cheythu thaa)?$/u)
+  if(search&&search[2].length<=300)return {target:search[1]==='youtube'?'youtube':'google',query:search[2]}
+  return null
 }
