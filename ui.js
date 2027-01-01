@@ -10,10 +10,11 @@ function status(state='Minnal AI',busy=false){
   if(tag)post('/status',{state,quota,busy}).catch(()=>{})
 }
 async function refresh(){
+  const version=revision
   if(provider.value!=='codex')return
   try{
     const data=await (await post('/usage')).json()
-    if(provider.value==='codex'){
+    if(version===revision&&provider.value==='codex'){
       quota=data.quota||'Codex · unknown'
       $('meter').textContent=quota
       if(!active&&!speech&&!pending)status()
@@ -129,7 +130,12 @@ async function sync(action='state',params={}){
     if(!r.ok)throw Error(v.answer||'Could not check accounts')
     const current=v.accounts.find(a=>a.id===v.active)
     $('profile').replaceChildren(...v.accounts.map(a=>new Option(a.label,a.id,false,a.id===v.active)))
-    $('login').hidden=current.connected
+    $('login').hidden=current.connected||current.unavailable
+    $('useChat').textContent='ChatGPT · '+(current.connected?'Signed in':current.unavailable?'Retry check':'Sign in')
+    $('useGem').textContent='Gemini · '+(v.gemini?'Key saved':'Connect')
+    $('useChat').setAttribute('aria-pressed',String(v.selected==='codex'))
+    $('useGem').setAttribute('aria-pressed',String(v.selected==='gemini'))
+    $('verifyGem').hidden=!v.gemini
     $('logout').hidden=!current.connected&&v.active==='main'
     $('login').disabled=$('add').disabled=!!v.login
     $('gemState').textContent=v.gemini?'Gemini API · Key saved':'Gemini API · Not connected'
@@ -139,12 +145,12 @@ async function sync(action='state',params={}){
     $('lang').value=v.lang
     if(!speech&&!active)idle()
     const account=current.connected?'ChatGPT · '+current.label:!v.installed?'Codex not installed':current.label
-    $('summary').textContent='Accounts · '+(v.selected==='gemini'?$('gemState').textContent:account)
+    $('summary').textContent='Accounts · '+(v.selected==='local'?'Local only':v.selected==='gemini'?$('gemState').textContent:account)
     quota={local:'Local · no usage cap',codex:current.connected?'Codex · checking':'Codex · check account',gemini:v.gemini?'Gemini · key saved':'Gemini · connect first'}[provider.value]
     $('notice').textContent='Chrome may process audio online. '+({local:'Local commands only.',codex:'Unmatched requests go to ChatGPT via Codex.',gemini:'Unmatched requests go to Gemini. API fees may apply.'})[provider.value]
     if(!speech&&!active&&!pending)status()
     if(current.connected)refresh()
-    out.textContent=v.login?'Complete sign-in in your browser.':action==='connect'?'Gemini key verified and saved.':''
+    out.textContent=v.login?'Complete sign-in in your browser.':action==='connect'?'Gemini key verified and saved.':action==='verifyGemini'?'Gemini model access verified.':current.unavailable?'Could not check ChatGPT. Refresh accounts to retry.':''
     if(v.login)poll=setTimeout(()=>sync(),3500)
   }catch(e){
     if(id!==revision)return
@@ -154,6 +160,17 @@ async function sync(action='state',params={}){
 }
 const select=()=>sync('select',{provider:provider.value,profile:$('profile').value,lang:$('lang').value})
 provider.onchange=()=>{ $('key').value='';if(provider.value==='gemini'&&$('forget').hidden)$('accounts').open=true;select() }
+$('useChat').onclick=()=>{
+  if($('login').hidden===false||$('useChat').textContent.includes('Retry')){
+    $('accounts').open=true
+    sync()
+  }else{provider.value='codex';provider.onchange()}
+}
+$('useGem').onclick=()=>{
+  if($('forget').hidden){$('accounts').open=true;$('key').focus();return}
+  provider.value='gemini';provider.onchange()
+}
+$('verifyGem').onclick=()=>sync('verifyGemini')
 $('lang').onchange=select
 $('profile').onchange=()=>{provider.value='codex';select()}
 $('login').onclick=()=>sync('login')
@@ -166,7 +183,8 @@ $('checkStore').onclick=async()=>{
   $('feedback').textContent='Testing with a temporary value…'
   try{const v=await (await post('/storage-check')).json();$('feedback').textContent=v.ok?'Windows storage test passed.':'Windows protection unavailable.'}catch{$('feedback').textContent='Storage check failed.'}
 }
-sync()
+for(const id of ['provider','lang','useGem','useChat'])$(id).disabled=true
+sync().finally(()=>{for(const id of ['provider','lang','useGem','useChat'])$(id).disabled=false})
 document.querySelectorAll('footer button').forEach(b=>b.onclick=()=>{field.value=b.textContent;run()})
 mic.onclick=()=>{
   if(speech){speech.stop();return}
@@ -201,7 +219,9 @@ mic.onclick=()=>{
     if(e.results[0].isFinal){
       speech=null
       idle()
-      if($('auto').checked)run(undefined,smart&&items.length===1?Array.from(e.results[0]).slice(1).map(x=>x.transcript.slice(0,340)):[])
+      if($('auto').checked)run(undefined,r.lang==='ml-IN'?items.flatMap((item,i)=>Array.from(item).slice(1).map(alt=>
+        items.map((chunk,j)=>j===i?alt.transcript:chunk[0].transcript).join(' ').trim()
+      )).filter(x=>x.length<350&&x!==utterance).slice(0,4):[])
       else {result.textContent='Check the transcript and press Run.';status('Answer ready')}
     }
   }

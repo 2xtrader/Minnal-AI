@@ -149,3 +149,35 @@ test('spoken sequences and Malayalam searches',()=>{
   assert.deepEqual(choose('എടാ നീ യൂട്യൂബിൽ കയറി മലയാളം പാട്ടുകൾ എന്ന് സെർച്ച് ചെയ്യൂ'),{target:'youtube',query:'മലയാളം പാട്ടുകൾ'})
   assert.deepEqual(choose('മിന്നലേ ക്രോമിൽ ഇൻസ്റ്റാഗ്രാം ഒന്നെടുത്തേ'),{target:'instagram'})
 })
+
+test('casual Malayalam, mixed script and Manglish navigation',async()=>{
+  const {choose}=await import('./speech.js')
+  for(const [phrase,target] of Object.entries({
+    'എടാ മോനേ എനിക്കിപ്പം ഇൻസ്റ്റഗ്രാമിലേക്ക് ഒന്ന് കേറിക്കേ':'instagram',
+    'എനിക്കാ ഇൻസ്റ്റാ ഗ്രാം എടുത്തുതരോ':'instagram',
+    'മിന്നലേ യൂട്യൂബിലൊന്ന് കയറിത്താ':'youtube',
+    'മിന്നലെ എന്റെ ജി മെയിലിലൊന്ന് കേറി തരോ':'gmail',
+    'ആ WhatsAppൽ ഒന്ന് കയറിയിട്ട് താ':'whatsapp',
+    'ജെമിനായിയിൽ ഒന്ന് കേറിക്കോ':'gemini',
+    'ചാറ്റ് ജി പി ടിയിലോട്ട് ഒന്ന് പോവൂ':'chatgpt',
+    'eda instagramil onnu kerikko':'instagram',
+    'daa youtube onnu eduthutharamo':'youtube',
+    'എനിക്ക് Instagram തുറന്നുതന്നാൽ മതി':'instagram'
+  }))assert.equal(choose(phrase)?.target,target,phrase)
+  assert.deepEqual(choose('മലയാളം കഥകൾ എന്ന് യൂട്യൂബിൽ തപ്പി നോക്ക്'),{target:'youtube',query:'മലയാളം കഥകൾ'})
+  for(const phrase of ['ഇൻസ്റ്റഗ്രാമിലേക്ക് കേറണ്ട','യൂട്യൂബിലൊന്ന് കേറരുത്','ഇൻസ്റ്റാ ഗ്രാം തുറന്ന് മെസ്സേജ് അയക്ക്','YouTube അല്ല Instagram','ഇപ്പോൾ തുറക്കണ്ട','മിന്നലേ യൂട്യൂബും ജിമെയിലും ഒന്ന് എടുക്ക്'])
+    assert.ok(!choose(phrase)?.target,phrase)
+})
+test('rapid provider changes keep the last selection',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'minnal-selection-'))
+  try{
+    const child=spawn(process.execPath,['--input-type=module','-e',`
+      import {connections,settings} from './accounts.js'
+      import assert from 'node:assert/strict'
+      await Promise.all(['codex','gemini','codex','local'].map(provider=>connections('select',{provider,lang:'auto'})))
+      await assert.rejects(connections('verifyGemini'),/Connect Gemini/)
+      assert.equal((await connections('state')).selected,'local')
+    `],{cwd:new URL('.',import.meta.url),env:{...process.env,LOCALAPPDATA:dir},stdio:'inherit'})
+    assert.equal((await once(child,'close'))[0],0)
+  }finally{await rm(dir,{recursive:true,force:true})}
+})

@@ -15,7 +15,7 @@ export async function settings(){
     const v=JSON.parse(await readFile(prefs,'utf8'))
     if(!Array.isArray(v.profiles)||!v.profiles.includes(v.active)||!v.profiles.every(id=>/^(main|[a-f0-9-]{36})$/.test(id)))throw Error()
     return v
-  }catch{return {...defaults,selected:existsSync(join(homeFor('main'),'auth.json'))?'codex':'local'}}
+  }catch{return {...defaults,profiles:['main'],selected:existsSync(join(homeFor('main'),'auth.json'))?'codex':'local'}}
 }
 async function save(path,data){
   await mkdir(root,{recursive:true})
@@ -50,7 +50,19 @@ async function startLogin(id){
   const end=()=>{if(login===id)login=null}
   proc.once('error',end);proc.once('exit',end)
 }
-export async function connections(action,data={}){
+// Keep rapid provider changes in order. Never persist identity data in preferences.
+let queue=Promise.resolve()
+const identities=new Map()
+export function connections(action,data={}){
+  const task=queue.then(()=>change(action,data))
+  queue=task.catch(()=>{})
+  return task
+}
+async function checkKey(key){
+  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite',{headers:{'x-goog-api-key':key},signal:AbortSignal.timeout(10000),redirect:'error'})
+  if(!response.ok)throw Error('Gemini did not verify the key. Check model access ('+response.status+').')
+}
+async function change(action,data){
   const v=await settings()
   if(action==='select'){
     if(!['codex','gemini','local'].includes(data.provider)||!['ml-IN','en-IN','auto'].includes(data.lang))throw Error('Invalid preferences.')
@@ -72,19 +84,24 @@ export async function connections(action,data={}){
   }else if(action==='connect'){
     const key=String(data.key||'').trim()
     if(!/^[a-zA-Z0-9_-]{16,256}$/.test(key))throw Error('Check your Gemini API key.')
-    const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite',{headers:{'x-goog-api-key':key},signal:AbortSignal.timeout(10000),redirect:'error'})
-    if(!response.ok)throw Error('Gemini did not verify the key. Check model access ('+response.status+').')
+    await checkKey(key)
     await save(vault,await protect(key))
     v.selected='gemini'
+  }else if(action==='verifyGemini'){
+    await checkKey(await geminiKey())
   }else if(action==='forget'){
     await rm(vault,{force:true})
     if(v.selected==='gemini')v.selected='local'
   }else if(action!=='state')throw Error('Unknown action.')
-  if(action!=='state')await save(prefs,JSON.stringify(v))
+  if(action!=='state'&&action!=='verifyGemini')await save(prefs,JSON.stringify(v))
   const accounts=await Promise.all(v.profiles.map(async(id,index)=>{
-    const info=existsSync(homeFor(id))?await accountInfo(homeFor(id)):null
+    const cached=identities.get(id)
+    const reuse=action==='select'&&!login&&cached?.expires>Date.now()
+    const info=reuse?cached.info:existsSync(homeFor(id))?await accountInfo(homeFor(id)):null
+    if(!reuse&&info?.type==='chatgpt')identities.set(id,{info,expires:Date.now()+30000})
+    else if(!reuse)identities.delete(id)
     const connected=info?.type==='chatgpt'
-    return {id,connected,label:connected?[(info.email||'ChatGPT '+(index+1)),info.planType].filter(Boolean).join(' · '):'Profile '+(index+1)+' · '+(login===id?'Signing in':info===undefined?'Unavailable':'Signed out')}
+    return {id,connected,unavailable:info===undefined,label:connected?[(info.email||'ChatGPT '+(index+1)),info.planType].filter(Boolean).join(' · '):'Profile '+(index+1)+' · '+(login===id?'Signing in':info===undefined?'Unavailable':'Signed out')}
   }))
   return {...v,accounts,login,gemini:existsSync(vault),installed:existsSync(codexPath())}
 }

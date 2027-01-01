@@ -19,7 +19,7 @@ partial class Minnal {
   TextBlock state,quota;
   Button mic,stop,expand;
   System.Windows.Shapes.Path glyph;
-  const string layout=@"<Grid xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TextElement.FontFamily='Segoe UI' TextElement.Foreground='#F2F6FA' UseLayoutRounding='True'>
+  const string layout=@"<Grid xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TextElement.FontFamily='Segoe UI' TextElement.Foreground='#F2F6FA' UseLayoutRounding='True' SnapsToDevicePixels='True' TextOptions.TextFormattingMode='Ideal' TextOptions.TextRenderingMode='Grayscale'>
   <Grid.Resources>
     <Style TargetType='Button'>
       <Setter Property='Foreground' Value='#14210D'/><Setter Property='Background' Value='#BBFA76'/>
@@ -37,25 +37,27 @@ partial class Minnal {
     <Style TargetType='Border' x:Key='shell'>
       <Setter Property='Background' Value='#191E24'/><Setter Property='CornerRadius' Value='32'/>
       <Setter Property='BorderThickness' Value='1'/><Setter Property='BorderBrush' Value='#414D55'/>
-      <Setter Property='Effect'><Setter.Value><DropShadowEffect Color='Black' BlurRadius='13' ShadowDepth='3' Opacity='0.24'/></Setter.Value></Setter>
     </Style>
   </Grid.Resources>
-  <Border Style='{StaticResource shell}' VerticalAlignment='Top' Margin='12,9,12,0' Height='52'>
+  <!-- Render shadows separately so the text and glyphs stay on the native pixel grid. -->
+  <Border CornerRadius='32' Background='Black' VerticalAlignment='Top' Margin='13,11,13,0' Height='56' Opacity='0.25'><Border.Effect><BlurEffect Radius='10'/></Border.Effect></Border>
+  <Border CornerRadius='25' Background='Black' VerticalAlignment='Top' Margin='35,77,35,0' Height='42' Opacity='0.22'><Border.Effect><BlurEffect Radius='9'/></Border.Effect></Border>
+  <Border Style='{StaticResource shell}' VerticalAlignment='Top' Margin='12,9,12,0' Height='56'>
     <Grid>
       <Path Fill='#BBFA76' HorizontalAlignment='Left' VerticalAlignment='Center' Margin='18,0,0,0' Data='M 9,0 L 0,14 L 7,14 L 4,25 L 18,9 L 10,9 L 15,0 Z'/>
-      <TextBlock Name='status' Margin='47,0,55,0' VerticalAlignment='Center' FontSize='16' TextTrimming='CharacterEllipsis'/>
-      <TextBox Name='command' Margin='46,0,56,0' VerticalAlignment='Center' Foreground='White' CaretBrush='#BBFA76' Background='Transparent' BorderThickness='0' MaxLength='1000' FontSize='16' AutomationProperties.Name='Control computer'/>
-      <Button Name='mic' Width='38' Height='38' HorizontalAlignment='Right' Margin='0,0,6,0' AutomationProperties.Name='Microphone'>
-        <Path Name='glyph' Stroke='#14210D' StrokeThickness='1.8' StrokeLineJoin='Round' StrokeStartLineCap='Round' StrokeEndLineCap='Round' Data='M 4,4 A 4,4 0 1 1 12,4 L 12,10 A 4,4 0 1 1 4,10 Z M 0,10 A 8,8 0 0 0 16,10 M 8,18 L 8,22 M 5,22 L 11,22'/>
+      <TextBlock Name='status' Margin='47,0,55,0' VerticalAlignment='Center' FontSize='17' FontWeight='Medium' TextTrimming='CharacterEllipsis'/>
+      <TextBox Name='command' Margin='46,0,60,0' VerticalAlignment='Center' Foreground='White' CaretBrush='#BBFA76' Background='Transparent' BorderThickness='0' MaxLength='1000' FontSize='17' FontWeight='Medium' AutomationProperties.Name='Control computer'/>
+      <Button Name='mic' Width='42' Height='42' HorizontalAlignment='Right' Margin='0,0,6,0' AutomationProperties.Name='Microphone'>
+        <Path Name='glyph' Stroke='#14210D' StrokeThickness='2' StrokeLineJoin='Round' StrokeStartLineCap='Round' StrokeEndLineCap='Round' Data='M 4,4 A 4,4 0 1 1 12,4 L 12,10 A 4,4 0 1 1 4,10 Z M 0,10 A 8,8 0 0 0 16,10 M 8,18 L 8,22 M 5,22 L 11,22'/>
       </Button>
     </Grid>
   </Border>
-  <Border Style='{StaticResource shell}' VerticalAlignment='Top' Margin='34,68,34,0' Height='39'>
+  <Border Style='{StaticResource shell}' VerticalAlignment='Top' Margin='34,74,34,0' Height='42'>
     <Grid>
       <Ellipse Width='8' Height='8' Fill='#BBFA76' HorizontalAlignment='Left' Margin='16,0,0,0'/>
-      <TextBlock Name='usage' FontSize='13' Foreground='#DFE8EF' Margin='33,0,80,0' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
-      <Button Name='expand' Content='Open' FontSize='13' Width='70' Height='28' HorizontalAlignment='Right' Margin='0,0,5,0'/>
-      <Button Name='stop' Content='Stop' FontSize='13' Width='70' Height='28' HorizontalAlignment='Right' Margin='0,0,5,0'/>
+      <TextBlock Name='usage' FontSize='14' FontWeight='SemiBold' Foreground='#DFE8EF' Margin='33,0,87,0' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+      <Button Name='expand' Content='Open' FontSize='14' FontWeight='SemiBold' Width='76' Height='32' HorizontalAlignment='Right' Margin='0,0,5,0'/>
+      <Button Name='stop' Content='Stop' FontSize='14' FontWeight='SemiBold' Width='76' Height='32' HorizontalAlignment='Right' Margin='0,0,5,0'/>
     </Grid>
   </Border>
 </Grid>";
@@ -63,7 +65,7 @@ partial class Minnal {
     fly.Title="Minnal controls";fly.WindowStyle=WindowStyle.None;
     fly.AllowsTransparency=true;fly.Background=System.Windows.Media.Brushes.Transparent;
     fly.Topmost=true;fly.ShowInTaskbar=false;fly.ShowActivated=false;
-    fly.ResizeMode=ResizeMode.NoResize;fly.Width=360;fly.Height=122;
+    fly.ResizeMode=ResizeMode.NoResize;fly.Width=388;fly.Height=132;
     var grid=(Grid)XamlReader.Parse(layout);
     fly.Content=grid;
     command=(TextBox)grid.FindName("command");state=(TextBlock)grid.FindName("status");
@@ -91,12 +93,12 @@ partial class Minnal {
     bool action=busy||confirming;
     command.Visibility=action?Visibility.Collapsed:Visibility.Visible;
     state.Visibility=action||command.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
-    state.Margin=new Thickness(47,0,confirming?92:55,0);
+    state.Margin=new Thickness(47,0,confirming?98:60,0);
     stop.Visibility=action?Visibility.Visible:Visibility.Collapsed;
     expand.Visibility=action?Visibility.Collapsed:Visibility.Visible;
     bool listening=state.Text=="Listening...";
     mic.Visibility=!busy||listening||confirming?Visibility.Visible:Visibility.Collapsed;
-    mic.Width=confirming?82:38;
+    mic.Width=confirming?86:42;
     mic.Content=confirming?(object)"Confirm":glyph;
     mic.ToolTip=confirming?"Confirm":listening?"Finish speaking":"Speak";
     System.Windows.Automation.AutomationProperties.SetName(mic,(string)mic.ToolTip);
@@ -111,7 +113,7 @@ partial class Minnal {
   }
   void Preview(string path){
     fly.UpdateLayout();
-    var image=new RenderTargetBitmap(720,244,192,192,PixelFormats.Pbgra32);
+    var image=new RenderTargetBitmap((int)fly.Width*2,(int)fly.Height*2,192,192,PixelFormats.Pbgra32);
     image.Render((Grid)fly.Content);
     var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(image));
     using(var stream=File.Create(path))enc.Save(stream);

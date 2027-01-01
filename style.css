@@ -39,3 +39,9 @@ summary{cursor:pointer;overflow-wrap:anywhere;color:#d6e8fe}
 #feedback:empty{display:none}
 #accounts small{letter-spacing:0;font:12px "Segoe UI",sans-serif}
 #lang{min-width:0}
+.switches{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}
+.switches button{font-size:13px;padding:10px 5px;line-height:1.4;border-radius:12px;background:#161c20;color:#dbe3ec;border:1px solid #39454c;transition:background .15s,border-color .15s}
+.switches button:hover{border-color:#97bf70}
+.switches [aria-pressed=true]{background:#233222;color:#beff84;border-color:#85bf56}
+#summary{overflow-wrap:anywhere;line-height:1.65}
+#profile{max-width:100%}

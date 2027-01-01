@@ -17,6 +17,7 @@ partial class Minnal : Form {
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint vk);
   [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h,int id);
+  [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
   [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
   readonly string tag="Minnal AI "+Guid.NewGuid().ToString("N").Substring(0,12);
@@ -99,7 +100,9 @@ partial class Minnal : Form {
     Application.ExitThread();
   }
   [STAThread] static void Main(string[] args){
-    SetProcessDPIAware();Application.EnableVisualStyles();
+    try{if(!SetProcessDpiAwarenessContext(new IntPtr(-4)))SetProcessDPIAware();}
+    catch(EntryPointNotFoundException){SetProcessDPIAware();}
+    Application.EnableVisualStyles();
     if(args.Length>=1&&args[0]=="--test-bar"){
       using(var fake=new Form()){
         var bar=new Minnal(true);

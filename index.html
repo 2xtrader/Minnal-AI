@@ -6,14 +6,18 @@
 <section>
 <div class="row"><select id="lang" aria-label="Speech language"><option value="auto">Auto · മലയാളം + EN</option><option value="ml-IN">മലയാളം</option><option value="en-IN">English · IN</option></select>
 <select id="provider" aria-label="AI fallback"><option value="local">Local only</option><option value="codex">ChatGPT · Codex</option><option value="gemini">Gemini API</option></select></div>
+<div class="switches" aria-label="Switch provider">
+<button id="useChat" aria-pressed="false">ChatGPT · Checking…</button>
+<button id="useGem" aria-pressed="false">Gemini · Checking…</button>
+</div>
 <details id="accounts">
 <summary id="summary">Accounts · Checking…</summary>
 <div class="account"><strong>ChatGPT · Codex</strong>
 <select id="profile" aria-label="ChatGPT account"></select>
-<div class="actions"><button id="login">Sign in</button><button id="add">Add account</button><button id="logout">Sign out</button></div></div>
+<div class="actions"><button hidden id="login">Sign in</button><button id="add">Add account</button><button hidden id="logout">Sign out</button></div></div>
 <div class="account"><strong id="gemState">Gemini API</strong>
 <input id="key" type="password" autocomplete="off" placeholder="Paste a Gemini API key here" aria-label="Gemini API key">
-<div class="actions"><button id="save">Verify &amp; save</button><button id="forget">Disconnect</button><button id="checkStore">Test storage</button></div>
+<div class="actions"><button id="save">Verify &amp; save</button><button id="verifyGem" hidden>Check connection</button><button id="forget">Disconnect</button><button id="checkStore">Test storage</button></div>
 <small>Saved under your Windows login. Gemini API usage may cost money.</small></div>
 <button id="reload">Refresh accounts</button>
 <output id="feedback" aria-live="polite"></output></details>
